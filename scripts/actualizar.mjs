@@ -1,0 +1,231 @@
+// ============================================================================
+//  ACTUALIZAR RESÚMENES TV
+//  Se ejecuta cada hora en GitHub Actions. Consulta YouTube y football-data.org
+//  y escribe data/datos.json (lo que lee la web) y AVISOS.md (lo que hay que revisar).
+//  Variables de entorno: YOUTUBE_API_KEY (obligatoria), FOOTBALL_DATA_TOKEN (opcional).
+// ============================================================================
+import { readFile, writeFile } from "node:fs/promises";
+import { LIGAS, TEMPORADA_DESDE, CALENDARIO_PREMIER_RESPALDO, CLASIFICACION_RESPALDO } from "./ajustes.mjs";
+
+const RAIZ = new URL("../", import.meta.url);
+const SALIDA = new URL("data/datos.json", RAIZ);
+const AVISOS = new URL("AVISOS.md", RAIZ);
+const YT_KEY = process.env.YOUTUBE_API_KEY;
+const FD_TOKEN = process.env.FOOTBALL_DATA_TOKEN;
+const avisos = [];
+let unidadesYouTube = 0;
+
+// ---------------------------------------------------------------- utilidades
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+const segundos = iso => { const m = iso?.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
+const duracion = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+
+async function youtube(ruta, params) {
+  const u = new URL("https://www.googleapis.com/youtube/v3/" + ruta);
+  Object.entries({ ...params, key: YT_KEY }).forEach(([k, v]) => u.searchParams.set(k, v));
+  for (let intento = 1; ; intento++) {
+    const r = await fetch(u); unidadesYouTube++;
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    if (intento < 3 && r.status >= 500) { await pausa(2000 * intento); continue; }
+    throw new Error("YouTube " + r.status + ": " + (j.error?.message || "error"));
+  }
+}
+let ultimaFD = 0;
+async function futbolData(ruta) {   // plan gratuito: 10 llamadas por minuto → una cada 6,5 s
+  const espera = ultimaFD + (+process.env.PAUSA_FD || 6500) - Date.now(); if (espera > 0) await pausa(espera);
+  ultimaFD = Date.now();
+  const r = await fetch("https://api.football-data.org/v4/" + ruta, { headers: { "X-Auth-Token": FD_TOKEN } });
+  if (!r.ok) throw new Error("football-data " + r.status);
+  return r.json();
+}
+async function paginas(ruta, params, max) {
+  let todo = [], token = "";
+  do { const r = await youtube(ruta, { ...params, maxResults: 50, ...(token ? { pageToken: token } : {}) }); todo.push(...(r.items || [])); token = r.nextPageToken || ""; }
+  while (token && todo.length < max);
+  return todo;
+}
+async function fichas(ids) {   // título, miniatura, duración y si se puede incrustar (1 unidad cada 50)
+  const F = {};
+  for (let k = 0; k < ids.length; k += 50) {
+    const r = await youtube("videos", { part: "snippet,contentDetails,status", id: ids.slice(k, k + 50).join(",") });
+    for (const v of r.items || []) F[v.id] = v;
+  }
+  return F;
+}
+
+// ---------------------------------------------------------- nombres de equipos
+function parEquipos(titulo) {   // [A, B] si el título nombra un partido
+  const segs = titulo.split("|").map(s => s.replace(/\(?\b\d+\s*[-–:]\s*\d+\b\)?/g, " – ").replace(/\s+/g, " ").trim());
+  for (const s of segs) {
+    let p = s.split(/\s+vs\.?\s+|\s+[-–]\s+/i).map(x => x.replace(/[\s–-]+$/, "").trim()).filter(Boolean);
+    if (p.length !== 2 && /^[^a-z]+$/.test(s) && (s.match(/-/g) || []).length === 1) p = s.split("-");
+    if (p.length === 2 && p.every(x => /[A-Za-zÀ-ÿ]{3}/.test(x) && !/highlight|resumen|résumé|matchday|journée|bundesliga|serie a|laliga|ligue 1/i.test(x))) return p.map(x => x.trim());
+  }
+  return null;
+}
+const GENERICAS = new Set("borussia eintracht olympique stade paris racing club sporting real city united town manchester fc sc sv vfb vfl tsg rb bayer 1899 1904 1846 berlin highlights highlight goal goals gol tor tore scores scored score matchday bundesliga extended all every from and the vs".split(" "));
+function palabrasEquipo(titulo) {
+  const segs = titulo.split("|").map(s => s.trim());
+  const seg = segs.find(s => /\svs\.?\s/i.test(s)) || segs.find(s => /\s[-–]\s/.test(s)) || segs[0];
+  return new Set(norm(seg).replace(/\(?\d+\s*[-–:]\s*\d+\)?/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !GENERICAS.has(w)));
+}
+function clave(s) {   // "Manchester Utd" = "Manchester United FC", "Hull" = "Hull City AFC"…
+  s = norm(s).replace(/[^a-z0-9 ]/g, " ").replace(/\butd\b/g, "united").replace(/\b(fc|afc|town|hotspur|albion|hove|and|wanderers)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (!/^manchester/.test(s)) s = s.replace(/\s(city|united)$/, "");
+  return s.replace(/^nott m /, "nottingham ");
+}
+function jornadaPorCalendario(cal, titulo) {
+  const m = titulo.split("|")[0].replace(/\(\s*\d+\s*[-–:]\s*\d+\s*\)/g, "").split(/\s+vs\.?\s+/i);
+  if (m.length !== 2) return null;
+  const a = clave(m[0]), b = clave(m[1]);
+  for (const p of cal) if (clave(p.local) === a && clave(p.visitante) === b) return p;
+  return null;
+}
+function unoPorPartido(items) {   // primero los fijados a mano, luego los más largos
+  const fuera = [];
+  for (const o of [...items].sort((a, b) => (!!b.forzado - !!a.forzado) || b.seg - a.seg)) {
+    const w = palabrasEquipo(o.titulo);
+    if (fuera.some(k => o.partido && k.partido ? k.partido === o.partido : k.jornada === o.jornada && [...w].some(x => k.w.has(x)))) continue;
+    fuera.push({ ...o, w });
+  }
+  return fuera.map(({ w, ...o }) => o);
+}
+
+// ------------------------------------------------------------------ una liga
+async function cargarLiga(l, calendario) {
+  const canal = (await youtube("channels", { part: "contentDetails", forHandle: l.handle })).items?.[0];
+  if (!canal) throw new Error("no encuentro el canal " + l.handle);
+  const fecha = i => i.contentDetails?.videoPublishedAt || i.snippet.publishedAt || "";
+  let crudos = [];   // { id, titulo, jornada, partido }
+
+  if (l.lista) {
+    const [a, b] = await Promise.all([paginas("playlistItems", { part: "snippet,contentDetails", playlistId: l.lista }, 1500),
+                                      paginas("playlistItems", { part: "snippet,contentDetails", playlistId: canal.contentDetails.relatedPlaylists.uploads }, l.subidas || 0)]);
+    for (const i of [...a, ...b]) {
+      if (!l.filtro.test(i.snippet.title) || fecha(i) < TEMPORADA_DESDE) continue;
+      const p = l.porCalendario ? jornadaPorCalendario(calendario || [], i.snippet.title) : null;
+      if (l.porCalendario && !p) continue;
+      crudos.push({ id: i.snippet.resourceId.videoId, titulo: i.snippet.title, jornada: p?.jornada ?? null, partido: p ? p.jornada + ":" + p.local + "|" + p.visitante : null });
+    }
+  } else if (l.listas) {
+    const listas = await paginas("playlists", { part: "snippet", channelId: canal.id }, 1000);
+    const jornadas = listas.filter(p => !l.excluir?.test(p.snippet.title) && (!l.listasDesde || p.snippet.publishedAt >= l.listasDesde))
+      .map(p => { const m = p.snippet.title.match(l.listas); return m && { id: p.id, jornada: +m[1] }; }).filter(Boolean);
+    if (!jornadas.length) throw new Error("no encuentro listas con el nombre configurado");
+    for (const j of jornadas) {
+      const items = await paginas("playlistItems", { part: "snippet,contentDetails", playlistId: j.id }, 100);
+      for (const i of items) crudos.push({ id: i.snippet.resourceId.videoId, titulo: i.snippet.title, jornada: j.jornada });
+    }
+  }
+
+  crudos = crudos.filter(o => o.titulo !== "Private video" && o.titulo !== "Deleted video");
+  if (l.excluir) crudos = crudos.filter(o => !l.excluir.test(o.titulo));
+  if (l.soloPartidos) crudos = crudos.filter(o => parEquipos(o.titulo));
+  if (l.jornadaTitulo) crudos = crudos.map(o => { const m = o.titulo.match(l.jornadaTitulo); return m ? { ...o, jornada: +m[1] } : o; });
+
+  // correcciones a mano
+  if (l.fijos) {
+    const js = new Set(Object.keys(l.fijos).map(Number));
+    crudos = crudos.filter(o => !js.has(o.jornada));
+    for (const [j, ids] of Object.entries(l.fijos)) for (const id of ids) crudos.push({ id, jornada: +j, forzado: true, partido: "fijo:" + id });
+  }
+  if (l.forzar) {
+    const ids = new Set(Object.values(l.forzar).flat());
+    crudos = crudos.filter(o => !ids.has(o.id));
+    for (const [j, lista] of Object.entries(l.forzar)) for (const id of lista) crudos.push({ id, jornada: +j, forzado: true });
+  }
+
+  // fichas de YouTube: título real, duración, miniatura, si se puede incrustar
+  const F = await fichas([...new Set(crudos.map(o => o.id))]);
+  const vistos = new Set();
+  let items = [];
+  for (const o of crudos) {
+    const f = F[o.id]; if (!f || vistos.has(o.id)) continue;
+    const seg = segundos(f.contentDetails?.duration);
+    if (!o.forzado && (seg < 60 || (l.maxMinutos && seg > l.maxMinutos * 60))) continue;
+    vistos.add(o.id);
+    items.push({ ...o, titulo: f.snippet.title, seg, f });
+  }
+  if (l.unoPorPartido) items = unoPorPartido(items);
+
+  return items.map(o => {
+    const t = o.f.snippet.thumbnails || {};
+    return { id: o.id, lg: l.id, round: o.jornada, title: o.titulo, date: o.f.contentDetails?.videoPublishedAt || o.f.snippet.publishedAt,
+             thumb: (t.high || t.medium || t.default || {}).url || "", dur: duracion(o.seg), embed: o.f.status?.embeddable !== false };
+  });
+}
+
+// ------------------------------------------------------- football-data.org
+async function datosFutbol(l) {
+  const [tabla, partidos] = [await futbolData(`competitions/${l.futbolData}/standings`), await futbolData(`competitions/${l.futbolData}/matches`)];
+  const total = (tabla.standings || []).find(s => s.type === "TOTAL")?.table || [];
+  const filas = total.map(f => [f.team.shortName || f.team.name, f.playedGames, f.won, f.draw, f.lost, f.points]);
+  const calendario = (partidos.matches || []).map(m => ({ jornada: m.matchday, local: m.homeTeam.name || m.homeTeam.shortName, visitante: m.awayTeam.name || m.awayTeam.shortName,
+    terminado: ["FINISHED", "AWARDED"].includes(m.status), hora: m.utcDate }));
+  return { filas, calendario };
+}
+
+// ------------------------------------------------------------- principal
+async function main() {
+  if (!YT_KEY) throw new Error("Falta YOUTUBE_API_KEY");
+  let previo = {};
+  try { previo = JSON.parse(await readFile(SALIDA, "utf8")); } catch {}
+  const hoy = new Date();
+  const fechaTxt = hoy.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
+
+  // 1) calendarios y clasificaciones
+  const futbol = {};
+  if (FD_TOKEN) {
+    for (const l of LIGAS) if (l.futbolData) {
+      try { futbol[l.id] = await datosFutbol(l); }
+      catch (e) { avisos.push(`${l.nombre}: football-data no respondió (${e.message}). Se usan los datos anteriores.`); }
+    }
+  } else avisos.push("Falta FOOTBALL_DATA_TOKEN: las clasificaciones no se actualizan y la Premier usa el calendario de respaldo.");
+
+  const calendarioDe = l => futbol[l.id]?.calendario?.length ? futbol[l.id].calendario
+    : l.id === "epl" ? Object.entries(CALENDARIO_PREMIER_RESPALDO).flatMap(([j, ps]) => ps.map(p => { const [local, visitante] = p.split("|"); return { jornada: +j, local, visitante, terminado: true }; })) : null;
+
+  // 2) vídeos de cada liga (si una falla, se conservan sus vídeos anteriores)
+  const videos = [];
+  for (const l of LIGAS) {
+    try {
+      const v = await cargarLiga(l, calendarioDe(l));
+      if (!v.length && (previo.videos || []).some(x => x.lg === l.id)) throw new Error("no ha devuelto ningún vídeo");
+      videos.push(...v);
+    } catch (e) {
+      avisos.push(`${l.nombre}: no se pudo actualizar (${e.message}). Se mantienen los vídeos anteriores.`);
+      videos.push(...(previo.videos || []).filter(x => x.lg === l.id));
+    }
+  }
+  videos.sort((a, b) => b.date.localeCompare(a.date));
+
+  // 3) clasificaciones
+  const clasificaciones = {};
+  for (const l of LIGAS) {
+    const fd = futbol[l.id]?.filas;
+    clasificaciones[l.id] = fd?.length ? { fecha: fechaTxt, zonas: l.zonas, filas: fd }
+      : previo.clasificaciones?.[l.id] || (CLASIFICACION_RESPALDO[l.id] && { fecha: CLASIFICACION_RESPALDO.fecha, zonas: l.zonas, filas: CLASIFICACION_RESPALDO[l.id] });
+  }
+
+  // 4) cruce: partidos terminados (hace más de 24 h) frente a vídeos encontrados
+  for (const l of LIGAS) {
+    const cal = futbol[l.id]?.calendario; if (!cal) continue;
+    const porJ = {};
+    for (const p of cal) if (p.terminado && new Date(p.hora) < new Date(hoy - 26 * 3600e3)) porJ[p.jornada] = (porJ[p.jornada] || 0) + 1;
+    for (const [j, n] of Object.entries(porJ)) {
+      const hay = videos.filter(v => v.lg === l.id && v.round === +j).length;
+      if (hay < n) avisos.push(`${l.nombre} J${j}: ${hay} de ${n} partidos con vídeo.`);
+    }
+  }
+
+  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color }) => ({ id, nombre, color })), videos, clasificaciones };
+  await writeFile(SALIDA, JSON.stringify(datos));
+  await writeFile(AVISOS, `# Avisos\n\nÚltima actualización: ${hoy.toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}\n\n` +
+    (avisos.length ? avisos.map(a => "- " + a).join("\n") : "Todo en orden: cada jornada terminada tiene todos sus vídeos.") + "\n");
+  console.log(`${videos.length} vídeos · ${unidadesYouTube} unidades de YouTube · ${avisos.length} avisos`);
+  avisos.forEach(a => console.log("AVISO: " + a));
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

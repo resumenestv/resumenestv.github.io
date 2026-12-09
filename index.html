@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Todos los resúmenes oficiales de LaLiga, Premier League, Serie A, Bundesliga y Ligue 1, ordenados por jornada y a un clic.">
+<title>Resúmenes TV · Todos los resúmenes oficiales, a un clic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>const MARCA={nombre:"Resúmenes TV",lema:"Todos los resúmenes oficiales, a un clic"};</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f1,#07170f);--ink:light-dark(#0b2116,#e8f1ea);--pitch:light-dark(#0e5a37,#0b3d26);--card:light-dark(#fff,#0f2a1c);--line:light-dark(#d6e2d8,#1f4330);--mute:light-dark(#53685b,#9db5a5);--lime:#e4ff3c;--hot:#ff4d2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit}:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:#061f14;color:#eaf6ee}
+.top .in{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px);min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font:800 30px/1 "Barlow Condensed",Impact,sans-serif;color:#fff;text-decoration:none;letter-spacing:.01em}
+.brand svg{width:36px;height:36px;flex:none}
+.top small{color:#9fc4ad;font-size:14px;text-align:right}
+@media(max-width:560px){.top small{display:none}}
+.hero{background:radial-gradient(900px 480px at 88% 0%,#15724a 0%,transparent 62%),linear-gradient(165deg,#0c4129 0%,#072a1b 100%);color:#f2fbf4;position:relative;overflow:hidden}
+.hero .pitch{position:absolute;right:-120px;top:50%;width:620px;height:620px;transform:translateY(-50%);opacity:.09;pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero h1{margin:0 0 14px;font-size:clamp(40px,5.4vw,64px);line-height:1;font-weight:800;text-wrap:balance}
+.hero .lead{margin:0 0 24px;font-size:18px;line-height:1.5;color:#cfe6d6;max-width:50ch}
+.search{display:flex;align-items:center;background:#fff;border-radius:14px;padding:0 16px;min-height:58px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.search input{border:0;outline:0;background:none;color:#0b2116;font-size:17px;padding:14px 10px;width:100%}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:18px;color:#9fc4ad;font-size:14px}
+.facts b{color:#fff;font:700 22px/1 "Barlow Condensed",sans-serif;margin-right:4px}
+.last{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 14px 10px}
+.last h2{margin:0 6px 8px;font-size:24px;line-height:1.1;color:#fff}
+.last button{display:grid;grid-template-columns:12px minmax(0,1fr) auto 14px;gap:12px;align-items:center;width:100%;min-height:54px;padding:6px 8px;border:0;border-top:1px solid rgba(255,255,255,.1);background:none;color:#eaf6ee;text-align:left;cursor:pointer;border-radius:10px;font-size:16px}
+.last button:hover{background:rgba(255,255,255,.08)}
+.last i{width:12px;height:12px;border-radius:50%}.last b{font-weight:600}.last span{color:#9fc4ad;font-size:14px;white-space:nowrap}.last em{font-style:normal;color:var(--lime);font-weight:700}
+.last .ld{color:#9fc4ad;font-size:14px;padding:14px 8px}
+.navbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 4px 16px rgba(5,40,22,.06)}
+.navbar .in{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px);display:grid;gap:8px}
+.navrow{display:flex;align-items:center;gap:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none;flex:1}
+.tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tabs button:hover{border-color:var(--mute)}
+.tabs i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.08)}
+.tabs button[aria-pressed=true]{background:#0e5a37;border-color:#0e5a37;color:#fff}
+.stat{font:600 18px/1 "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+@media(max-width:600px){.stat{display:none}}
+.rounds{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:thin}.rounds[hidden]{display:none}
+.rounds button{flex:none;min-width:44px;min-height:38px;padding:0 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px/1 "Barlow Condensed",sans-serif;cursor:pointer}
+.rounds button[aria-pressed=true]{background:#0e5a37;border-color:#0e5a37;color:#fff}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.v{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;color:inherit;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.v:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(5,40,22,.14)}
+.th{position:relative;aspect-ratio:16/9;background:#0b2116}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .pl{position:absolute;inset:0;display:grid;place-items:center}
+.th .pl span{width:58px;height:58px;border-radius:50%;background:var(--hot);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.th .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:600;padding:2px 6px;border-radius:5px}
+.meta{padding:12px 14px 14px;display:grid;gap:6px}
+.meta h3{margin:0;font-family:Inter,sans-serif;font-size:15px;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta small{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px}
+.meta small i{width:8px;height:8px;border-radius:50%}
+.msg{padding:36px 22px;border:2px dashed var(--line);border-radius:16px;color:var(--mute);max-width:760px}
+.msg h2{margin:0 0 8px;color:var(--ink);font-size:28px}.msg code{background:var(--card);padding:1px 6px;border-radius:5px}
+.more[hidden]{display:none}.more{display:block;margin:22px auto 0;min-height:46px;padding:0 22px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+
+dialog{border:0;padding:0;width:min(1000px,94vw);background:#000;border-radius:14px;overflow:hidden;color:#fff}
+dialog::backdrop{background:rgba(3,15,9,.82)}
+.frame{aspect-ratio:16/9;width:100%}.frame iframe{width:100%;height:100%;border:0;display:block}
+.dbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 16px;background:#0b2116}
+.dbar b{font-weight:600;font-size:15px;flex:1 1 300px}
+.dbar a,.dbar button{min-height:40px;padding:0 14px;border-radius:9px;border:0;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.dbar a{background:#fff;color:#0b2116}.dbar button{background:var(--lime);color:#0b2116}
+.fb{width:100%;height:100%;background:#0b2116 center/cover;position:relative;display:grid;place-items:center;text-align:center;padding:24px}
+.fb::before{content:"";position:absolute;inset:0;background:rgba(5,20,12,.82)}
+.fb div{position:relative;max-width:460px}.fb h3{margin:0 0 8px;font-size:clamp(24px,3vw,32px);line-height:1.1}.fb p{margin:0 0 18px;color:#cfe6d6}
+.fb a{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 24px;border-radius:12px;background:var(--hot);color:#fff;font-weight:700;text-decoration:none}
+.yt{display:inline-block;margin-left:auto;font-size:12px;font-weight:700;color:#b3200a;background:#ffe3dc;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.wk{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;margin:14px 0 -4px;border-bottom:2px solid var(--line);padding-bottom:6px}
+.wk:first-child{margin-top:0}.wk h2{margin:0;font-size:28px;line-height:1.05}.wk span{color:var(--mute);font-size:14px}
+.rt .th img{filter:brightness(.55)}.rt .th b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff;font:800 clamp(34px,4vw,44px)/1 "Barlow Condensed",sans-serif}
+.rt .th b small{display:block;font:600 16px/1.4 Inter,sans-serif;color:var(--lime);margin-top:6px}
+.back{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+.layout{display:grid;gap:24px;align-items:start}
+.layout.side{grid-template-columns:minmax(0,1fr) 340px}
+@media(max-width:1000px){.layout.side{grid-template-columns:minmax(0,1fr)}.layout.side aside{order:-1}}
+aside.tbl{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 10px;position:sticky;top:130px}
+@media(max-width:1000px){aside.tbl{position:static}}
+aside.tbl h2{margin:0;font-size:26px;line-height:1.1}aside.tbl .sub{color:var(--mute);font-size:13px;margin:2px 0 10px}
+aside.tbl table{width:100%;border-collapse:collapse;font-size:14px}
+aside.tbl th{font-size:12px;color:var(--mute);font-weight:600;text-align:right;padding:4px 4px}aside.tbl th:nth-child(2){text-align:left}
+aside.tbl td{padding:5px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+aside.tbl td:nth-child(2){text-align:left;white-space:normal;font-weight:500}aside.tbl td:last-child{font-weight:800}
+aside.tbl td:first-child{width:28px;text-align:center;font-weight:700;border-left:4px solid transparent}
+tr.z-ucl td:first-child{border-left-color:#1a8cff}tr.z-uel td:first-child{border-left-color:#ff9f1a}tr.z-pro td:first-child{border-left-color:#ffd400}tr.z-des td:first-child{border-left-color:var(--hot)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-top:10px}.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a class="brand" href="#" id="home"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#e4ff3c"/><path d="M14 10.5v15l12.5-7.5z" fill="#0b2116"/></svg><span id="brandName">Resúmenes TV</span></a>
+  <small>Resúmenes oficiales de las 5 grandes ligas</small>
+</div></div>
+<header class="band hero">
+  <svg class="pitch" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="1.4" aria-hidden="true"><rect x="10" y="10" width="180" height="180" rx="2"/><line x1="100" y1="10" x2="100" y2="190"/><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="2" fill="#fff"/><rect x="10" y="60" width="32" height="80"/><rect x="158" y="60" width="32" height="80"/></svg>
+  <div class="wrap">
+    <div>
+      <h1 id="lema">Todos los resúmenes oficiales, a un clic</h1>
+      <p class="lead">Todos los resúmenes oficiales de LaLiga, Premier League, Serie A, Bundesliga y Ligue 1, ordenados por jornada. Sin rebuscar en YouTube.</p>
+      <label class="search" for="q">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0e5a37" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Busca un equipo: Betis, Arsenal, Inter…" autocomplete="off">
+      </label>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="last" id="last"><h2>Última jornada</h2><div class="ld">Cargando resúmenes…</div></div>
+  </div>
+</header>
+<nav class="navbar" aria-label="Ligas y jornadas"><div class="in">
+  <div class="navrow"><div class="tabs" id="tabs"></div><div class="stat" id="count"></div></div>
+  <div class="rounds" id="rounds" hidden></div>
+</div></nav>
+
+<main class="band"><div class="wrap">
+  <div class="layout" id="layout">
+    <div><div class="grid" id="grid"></div><button class="more" id="more" hidden>Ver más resúmenes</button></div>
+    <aside class="tbl" id="tbl" hidden></aside>
+  </div>
+</div></main>
+
+<dialog id="dlg">
+  <div class="frame" id="frame"></div>
+  <div class="dbar"><b id="dt"></b><a id="dyt" target="_blank" rel="noopener">Abrir en YouTube ↗</a><button id="dclose">Cerrar</button></div>
+</dialog>
+
+<footer>Los vídeos se reproducen con el reproductor oficial de YouTube y pertenecen a sus canales.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const fD=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"short"});
+let LIGAS=[],LG={},CLAS={},actualizado=null;
+let st={lg:"all",q:"",shown:24,round:null};
+function tableHTML(lg){
+  const t=CLAS[lg];if(!t||!t.filas?.length)return"";
+  const z=t.zonas,n=t.filas.length;
+  const cls=i=>i<z.champions?"z-ucl":i<(z.europa||0)?"z-uel":i>=n-z.descenso?"z-des":z.promocion&&i===z.promocion-1?"z-pro":"";
+  return `<h2>Clasificación</h2><div class="sub">${esc(LG[lg].nombre)} · a ${esc(t.fecha)}</div>
+  <table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Pts</th></tr></thead><tbody>
+  ${t.filas.map((f,i)=>`<tr class="${cls(i)}"><td>${i+1}</td><td>${esc(f[0])}</td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td>${f[5]}</td></tr>`).join("")}</tbody></table>
+  <div class="leg"><span style="--c:#1a8cff">Champions</span><span style="--c:#ff9f1a">Europa League</span>${z.promocion?'<span style="--c:#ffd400">Promoción</span>':""}<span style="--c:var(--hot)">Descenso</span></div>`;
+}
+let videos=[],errors=[],player=null;
+// Vídeos que han fallado al incrustarse, por liga. Una liga se da por bloqueada tras 3 vídeos distintos fallidos.
+let fails={};try{fails=JSON.parse(localStorage.getItem("vt-fails"))||{};localStorage.removeItem("vt-blocked")}catch(e){}
+const BLOQUEO_TRAS=3;
+const isOut=v=>!v.embed||(fails[v.lg]||[]).includes(v.id)||(fails[v.lg]||[]).length>=BLOQUEO_TRAS;
+const watch=id=>"https://www.youtube.com/watch?v="+encodeURIComponent(id);
+const ytReady=new Promise(res=>{window.onYouTubeIframeAPIReady=res;const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s)});
+const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const fS=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"short"});
+function weekLabel(m){const diff=Math.round((monday(new Date())-m)/6048e5),end=new Date(m);end.setDate(end.getDate()+6);
+  return[diff===0?"Esta semana":diff===1?"Semana pasada":"Semana del "+fS.format(m),fS.format(m)+" – "+fS.format(end)]}
+
+function dur(iso){const m=iso?.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!m)return"";const h=+m[1]||0,mi=+m[2]||0,s=+m[3]||0;return (h?h+":"+String(mi).padStart(2,"0"):mi)+":"+String(s).padStart(2,"0")}
+
+function renderHero(){
+  const lr=LIGAS.map(l=>{const vs=videos.filter(v=>v.lg===l.id);if(!vs.length)return"";
+    const rs=vs.filter(v=>v.round).map(v=>v.round),r=rs.length?Math.max(...rs):null;
+    const n=r?vs.filter(v=>v.round===r).length:vs.length;
+    return `<button data-lg="${l.id}" data-r="${r??""}"><i style="background:${l.color}"></i><b>${esc(l.nombre)}</b><span>${r?"Jornada "+r+" · ":""}${n} ${r?(n===1?"partido":"partidos"):"vídeos"}</span><em>›</em></button>`}).join("");
+  $("#last").innerHTML=`<h2>Última jornada</h2>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
+  const nj=new Set(videos.filter(v=>v.round).map(v=>v.lg+v.round)).size,nl=new Set(videos.map(v=>v.lg)).size;
+  const hace=actualizado?Math.max(0,Math.round((Date.now()-new Date(actualizado))/6e4)):null;
+  const txt=hace==null?"":hace<60?`hace ${hace} min`:hace<1440?`hace ${Math.round(hace/60)} h`:`hace ${Math.round(hace/1440)} días`;
+  $("#facts").innerHTML=videos.length?`<span><b>${videos.length}</b>resúmenes</span><span><b>${nj}</b>jornadas</span><span><b>${nl}</b>ligas</span>${txt?`<span>Actualizado ${txt}</span>`:""}`:"";
+}
+function renderTabs(){
+  const n=id=>videos.filter(v=>id==="all"||v.lg===id).length;
+  $("#tabs").innerHTML=[["all","Todas","#fff"],...LIGAS.map(l=>[l.id,l.nombre,l.color])].map(([id,nm,c])=>`<button data-lg="${id}" aria-pressed="${st.lg===id}"><i style="background:${c}"></i>${esc(nm)} <span style="opacity:.7;font-size:13px">${n(id)}</span></button>`).join("");
+}
+function render(){
+  renderTabs();renderHero();
+  const tb=st.lg!=="all"&&CLAS[st.lg]?.filas?.length;$("#tbl").hidden=!tb;$("#layout").classList.toggle("side",!!tb);if(tb)$("#tbl").innerHTML=tableHTML(st.lg);
+  const q=norm(st.q.trim());
+  const rs=st.lg==="all"?[]:[...new Set(videos.filter(v=>v.lg===st.lg&&v.round).map(v=>v.round))].sort((a,b)=>b-a);
+  const rn=$("#rounds");rn.hidden=!rs.length;
+  rn.innerHTML=rs.length?[`<button data-r="" aria-pressed="${st.round===null}">Todas las jornadas</button>`,...rs.map(r=>`<button data-r="${r}" aria-pressed="${st.round===r}">J${r}</button>`)].join(""):"";
+  const byRound=rs.length>0;
+  let list=videos.filter(v=>(st.lg==="all"||v.lg===st.lg)&&(st.round===null||v.round===st.round)&&(!q||norm(v.title).includes(q)));
+  if(byRound)list=[...list].sort((a,b)=>(b.round-a.round)||b.date.localeCompare(a.date));
+  $("#count").textContent=list.length+(list.length===1?" resumen":" resúmenes");
+  const err=errors.length?`<div class="msg" style="grid-column:1/-1;padding:14px 18px">No se pudo cargar: ${errors.map(esc).join(" · ")}</div>`:"";
+  if(byRound&&st.round===null&&!q){
+    $("#count").textContent=rs.length+" jornadas";$("#more").hidden=true;
+    $("#grid").innerHTML=err+rs.map(r=>{const vs=videos.filter(v=>v.lg===st.lg&&v.round===r);const last=vs.map(v=>v.date).sort().pop();
+      return `<button class="v rt" data-round="${r}"><div class="th"><img src="${esc(vs[0].thumb)}" alt="" loading="lazy"><b>Jornada ${r}<small>${vs.length} ${vs.length===1?"partido":"partidos"}</small></b></div>
+      <div class="meta"><small><i style="background:${LG[st.lg].color}"></i>${esc(LG[st.lg].nombre)} · ${fD.format(new Date(last))}</small></div></button>`}).join("");
+    return;
+  }
+  let lastWk="";
+  const back=byRound&&st.round!==null?`<button class="back" id="back">← Todas las jornadas</button>`:"";
+  $("#grid").innerHTML=err+back+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
+    if(byRound){const kr="r"+v.round;if(kr!==lastWk){lastWk=kr;const n=list.filter(x=>x.round===v.round).length;head=`<div class="wk"><h2>Jornada ${v.round}</h2><span>${n} ${n===1?"partido":"partidos"}</span></div>`}}
+    else if(k!==lastWk){lastWk=k;const[a,b]=weekLabel(m);head=`<div class="wk"><h2>${a}</h2><span>${b}</span></div>`}
+    const out=isOut(v);return head+`<button class="v" data-id="${esc(v.id)}">
+    <div class="th"><img src="${esc(v.thumb)}" alt="" loading="lazy"><div class="pl"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></span></div>${v.dur?`<span class="dur">${esc(v.dur)}</span>`:""}</div>
+    <div class="meta"><h3>${esc(v.title)}</h3><small><i style="background:${LG[v.lg].color}"></i>${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""} · ${fD.format(new Date(v.date))}${out?'<span class="yt">Se ve en YouTube ↗</span>':""}</small></div></button>`}).join("")
+    :(videos.length?`<div class="msg">No hay resúmenes que coincidan con la búsqueda.</div>`:""));
+  $("#more").hidden=list.length<=st.shown;
+}
+function kill(){try{player&&player.destroy()}catch(e){}player=null}
+function fallback(v){kill();
+  $("#frame").innerHTML=`<div class="fb" style="background-image:url('${esc(v.thumb)}')"><div><h3>Este resumen solo se puede ver en YouTube</h3><p>${esc(LG[v.lg].nombre)} no permite reproducir sus vídeos fuera de YouTube. Al pulsarlo se abrirá en YouTube.</p><a href="${watch(v.id)}" target="_blank" rel="noopener">Ver en YouTube ↗</a></div></div>`}
+async function play(v){
+  if(isOut(v)){window.open(watch(v.id),"_blank","noopener");return}
+  kill();$("#dt").textContent=v.title;$("#dyt").href=watch(v.id);
+  $("#frame").innerHTML='<div id="yt"></div>';$("#dlg").showModal();
+  await ytReady;if(!$("#dlg").open)return;
+  player=new YT.Player("yt",{host:"https://www.youtube-nocookie.com",videoId:v.id,playerVars:{autoplay:1,rel:0,playsinline:1},
+    events:{onError:e=>{if([101,150,152,153].includes(e.data)){const f=fails[v.lg]=fails[v.lg]||[];if(!f.includes(v.id))f.push(v.id);try{localStorage.setItem("vt-fails",JSON.stringify(fails))}catch(x){}render()}fallback(v)}}});
+}
+function close(){kill();$("#frame").innerHTML="";$("#dlg").close()}
+
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lg=b.dataset.lg;st.shown=24;
+  st.round=null;render()});
+$("#last").addEventListener("click",e=>{const b=e.target.closest("button[data-lg]");if(!b)return;st.lg=b.dataset.lg;st.round=b.dataset.r?+b.dataset.r:null;st.shown=50;st.q="";$("#q").value="";render();
+  window.scrollTo({top:$(".navbar").offsetTop,behavior:"smooth"})});
+$("#home").addEventListener("click",e=>{e.preventDefault();st.lg="all";st.round=null;st.q="";$("#q").value="";render();window.scrollTo({top:0,behavior:"smooth"})});
+$("#brandName").textContent=MARCA.nombre;$("#lema").textContent=MARCA.lema;document.title=MARCA.nombre+" · "+MARCA.lema;
+$("#rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.round=b.dataset.r?+b.dataset.r:null;st.shown=b.dataset.r?50:24;render()});
+$("#q").addEventListener("input",e=>{st.q=e.target.value;st.shown=24;render()});
+$("#more").addEventListener("click",()=>{st.shown+=24;render()});
+$("#grid").addEventListener("click",e=>{
+  if(e.target.closest("#back")){st.round=null;render();return}
+  const t=e.target.closest(".rt");if(t){st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-10,behavior:"smooth"});return}
+  const b=e.target.closest(".v");if(b)play(videos.find(v=>v.id===b.dataset.id))});
+$("#dclose").addEventListener("click",close);
+$("#dlg").addEventListener("close",()=>{kill();$("#frame").innerHTML=""});
+$("#dlg").addEventListener("click",e=>{if(e.target===$("#dlg"))close()});
+
+(async()=>{
+  $("#grid").innerHTML=`<div class="msg">Cargando resúmenes…</div>`;
+  try{
+    const r=await fetch("data/datos.json?v="+Math.floor(Date.now()/3e5),{cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    LIGAS=d.ligas||[];LG=Object.fromEntries(LIGAS.map(l=>[l.id,l]));CLAS=d.clasificaciones||{};actualizado=d.actualizado;
+    videos=(d.videos||[]).sort((a,b)=>b.date.localeCompare(a.date));
+    if(!videos.length)errors.push("todavía no hay datos: la primera actualización tarda unos minutos");
+  }catch(e){errors.push("no se pudieron leer los datos ("+e.message+")")}
+  render();
+})();
+}
+</script>
+</body>
+</html>
