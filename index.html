@@ -7,6 +7,7 @@
 <title>Resúmenes TV · Todos los resúmenes oficiales, a un clic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script data-goatcounter="https://resumenestv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>const MARCA={nombre:"Resúmenes TV",lema:"Todos los resúmenes oficiales, a un clic"};</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f6f1,#07170f);--ink:light-dark(#0b2116,#e8f1ea);--pitch:light-dark(#0e5a37,#0b3d26);--card:light-dark(#fff,#0f2a1c);--line:light-dark(#d6e2d8,#1f4330);--mute:light-dark(#53685b,#9db5a5);--lime:#e4ff3c;--hot:#ff4d2e}
@@ -227,10 +228,14 @@ function render(){
   $("#more").hidden=list.length<=st.shown;
 }
 function kill(){try{player&&player.destroy()}catch(e){}player=null}
-function fallback(v){kill();
+// Estadísticas (GoatCounter, sin cookies): qué ligas, jornadas y vídeos se miran
+const gc=(path,title)=>{try{window.goatcounter?.count?.({path,title,event:true})}catch(e){}};
+const jn=(lg,r)=>(LG[lg]?.nombre||lg)+(r?" · Jornada "+r:"");
+function fallback(v){kill();gc("youtube-bloqueado/"+v.lg,"Bloqueado en la web: "+jn(v.lg));
   $("#frame").innerHTML=`<div class="fb" style="background-image:url('${esc(v.thumb)}')"><div><h3>Este resumen solo se puede ver en YouTube</h3><p>${esc(LG[v.lg].nombre)} no permite reproducir sus vídeos fuera de YouTube. Al pulsarlo se abrirá en YouTube.</p><a href="${watch(v.id)}" target="_blank" rel="noopener">Ver en YouTube ↗</a></div></div>`}
 async function play(v){
-  if(isOut(v)){window.open(watch(v.id),"_blank","noopener");return}
+  if(isOut(v)){gc("abre-youtube/"+v.lg,"Abre en YouTube: "+jn(v.lg));gc("video/"+v.id,v.title);window.open(watch(v.id),"_blank","noopener");return}
+  gc("reproduce/"+v.lg,"Reproduce en la web: "+jn(v.lg));gc("video/"+v.id,v.title);
   kill();$("#dt").textContent=v.title;$("#dyt").href=watch(v.id);
   $("#frame").innerHTML='<div id="yt"></div>';$("#dlg").showModal();
   await ytReady;if(!$("#dlg").open)return;
@@ -239,13 +244,13 @@ async function play(v){
 }
 function close(){kill();$("#frame").innerHTML="";$("#dlg").close()}
 
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lg=b.dataset.lg;st.shown=24;
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lg=b.dataset.lg;st.shown=24;gc("liga/"+st.lg,"Liga: "+(LG[st.lg]?.nombre||"Todas"));
   st.round=null;render()});
-$("#last").addEventListener("click",e=>{const b=e.target.closest("button[data-lg]");if(!b)return;st.lg=b.dataset.lg;st.round=b.dataset.r?+b.dataset.r:null;st.shown=50;st.q="";$("#q").value="";render();
+$("#last").addEventListener("click",e=>{const b=e.target.closest("button[data-lg]");if(!b)return;gc("ultima-jornada/"+b.dataset.lg,"Última jornada: "+jn(b.dataset.lg,b.dataset.r));st.lg=b.dataset.lg;st.round=b.dataset.r?+b.dataset.r:null;st.shown=50;st.q="";$("#q").value="";render();
   window.scrollTo({top:$(".navbar").offsetTop,behavior:"smooth"})});
 $("#home").addEventListener("click",e=>{e.preventDefault();st.lg="all";st.round=null;st.q="";$("#q").value="";render();window.scrollTo({top:0,behavior:"smooth"})});
 $("#brandName").textContent=MARCA.nombre;$("#lema").textContent=MARCA.lema;document.title=MARCA.nombre+" · "+MARCA.lema;
-$("#rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.round=b.dataset.r?+b.dataset.r:null;st.shown=b.dataset.r?50:24;render()});
+$("#rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.r)gc("jornada/"+st.lg+"/"+b.dataset.r,jn(st.lg,b.dataset.r));st.round=b.dataset.r?+b.dataset.r:null;st.shown=b.dataset.r?50:24;render()});
 $("#q").addEventListener("input",e=>{st.q=e.target.value;st.shown=24;render()});
 $("#more").addEventListener("click",()=>{st.shown+=24;render()});
 const abrirTabla=()=>{st.tbl=true;render();$("#tbl").scrollIntoView({behavior:"smooth",block:"start"})};
@@ -254,7 +259,7 @@ matchMedia("(max-width:1000px)").addEventListener("change",()=>render());
 $("#grid").addEventListener("click",e=>{
   if(e.target.closest("#toTbl")){abrirTabla();return}
   if(e.target.closest("#back")){st.round=null;render();return}
-  const t=e.target.closest(".rt");if(t){st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
+  const t=e.target.closest(".rt");if(t){gc("jornada/"+st.lg+"/"+t.dataset.round,jn(st.lg,t.dataset.round));st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
   const b=e.target.closest(".v");if(b)play(videos.find(v=>v.id===b.dataset.id))});
 $("#dclose").addEventListener("click",close);
 $("#dlg").addEventListener("close",()=>{kill();$("#frame").innerHTML=""});
