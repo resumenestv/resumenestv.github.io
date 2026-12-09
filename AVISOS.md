@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 9/12/2026, 17:51:55
+Última actualización: 9/12/2026, 18:01:02
 
-- Serie A J10: 9 de 10 partidos con vídeo.
+Todo en orden: cada jornada terminada tiene todos sus vídeos.
