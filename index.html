@@ -88,8 +88,11 @@ dialog::backdrop{background:rgba(3,15,9,.82)}
 .back{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
 .layout{display:grid;gap:24px;align-items:start}
 .layout.side{grid-template-columns:minmax(0,1fr) 340px}
-@media(max-width:1000px){.layout.side{grid-template-columns:minmax(0,1fr)}.layout.side aside{order:-1}}
-aside.tbl{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 10px;position:sticky;top:130px}
+@media(max-width:1000px){.layout.side{grid-template-columns:minmax(0,1fr)}}
+.gbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.gbar .back{grid-column:auto}
+.tblopen{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border:0;background:none;padding:0;color:var(--ink);cursor:pointer;text-align:left}
+.tblopen b{font:800 24px/1.1 "Barlow Condensed",sans-serif}.tblopen span{color:var(--mute);font-size:14px;font-weight:600;white-space:nowrap}
+aside.tbl{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 10px;position:sticky;top:130px;scroll-margin-top:140px}
 @media(max-width:1000px){aside.tbl{position:static}}
 aside.tbl h2{margin:0;font-size:26px;line-height:1.1}aside.tbl .sub{color:var(--mute);font-size:13px;margin:2px 0 10px}
 aside.tbl table{width:100%;border-collapse:collapse;font-size:14px}
@@ -148,12 +151,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const fD=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"short"});
 let LIGAS=[],LG={},CLAS={},actualizado=null;
-let st={lg:"all",q:"",shown:24,round:null};
+let st={lg:"all",q:"",shown:24,round:null,tbl:false};
+const movil=()=>matchMedia("(max-width:1000px)").matches;
+function tblBtn(inline){   // en móvil, acceso rápido a la clasificación que está al final
+  const b=st.lg!=="all"&&CLAS[st.lg]?.filas?.length&&movil()?`<button class="back" id="toTbl">Ver clasificación ↓</button>`:"";
+  return inline||!b?b:`<div class="gbar">${b}</div>`;
+}
 function tableHTML(lg){
   const t=CLAS[lg];if(!t||!t.filas?.length)return"";
+  if(movil()&&!st.tbl)return `<button class="tblopen" id="tblOpen"><b>Clasificación</b><span>Ver tabla ▾</span></button>`;
   const z=t.zonas,n=t.filas.length;
   const cls=i=>i<z.champions?"z-ucl":i<(z.europa||0)?"z-uel":i>=n-z.descenso?"z-des":z.promocion&&i===z.promocion-1?"z-pro":"";
-  return `<h2>Clasificación</h2><div class="sub">${esc(LG[lg].nombre)} · a ${esc(t.fecha)}</div>
+  return (movil()?`<button class="tblopen" id="tblClose"><b>Clasificación</b><span>Ocultar ▴</span></button>`:`<h2>Clasificación</h2>`)+`<div class="sub">${esc(LG[lg].nombre)} · a ${esc(t.fecha)}</div>
   <table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Pts</th></tr></thead><tbody>
   ${t.filas.map((f,i)=>`<tr class="${cls(i)}"><td>${i+1}</td><td>${esc(f[0])}</td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td>${f[5]}</td></tr>`).join("")}</tbody></table>
   <div class="leg"><span style="--c:#1a8cff">Champions</span><span style="--c:#ff9f1a">Europa League</span>${z.promocion?'<span style="--c:#ffd400">Promoción</span>':""}<span style="--c:var(--hot)">Descenso</span></div>`;
@@ -201,14 +210,14 @@ function render(){
   const err=errors.length?`<div class="msg" style="grid-column:1/-1;padding:14px 18px">No se pudo cargar: ${errors.map(esc).join(" · ")}</div>`:"";
   if(byRound&&st.round===null&&!q){
     $("#count").textContent=rs.length+" jornadas";$("#more").hidden=true;
-    $("#grid").innerHTML=err+rs.map(r=>{const vs=videos.filter(v=>v.lg===st.lg&&v.round===r);const last=vs.map(v=>v.date).sort().pop();
+    $("#grid").innerHTML=err+tblBtn()+rs.map(r=>{const vs=videos.filter(v=>v.lg===st.lg&&v.round===r);const last=vs.map(v=>v.date).sort().pop();
       return `<button class="v rt" data-round="${r}"><div class="th"><img src="${esc(vs[0].thumb)}" alt="" loading="lazy"><b>Jornada ${r}<small>${vs.length} ${vs.length===1?"partido":"partidos"}</small></b></div>
       <div class="meta"><small><i style="background:${LG[st.lg].color}"></i>${esc(LG[st.lg].nombre)} · ${fD.format(new Date(last))}</small></div></button>`}).join("");
     return;
   }
   let lastWk="";
   const back=byRound&&st.round!==null?`<button class="back" id="back">← Todas las jornadas</button>`:"";
-  $("#grid").innerHTML=err+back+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
+  $("#grid").innerHTML=err+(back||tblBtn()?`<div class="gbar">${back}${tblBtn(true)}</div>`:"")+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
     if(byRound){const kr="r"+v.round;if(kr!==lastWk){lastWk=kr;const n=list.filter(x=>x.round===v.round).length;head=`<div class="wk"><h2>Jornada ${v.round}</h2><span>${n} ${n===1?"partido":"partidos"}</span></div>`}}
     else if(k!==lastWk){lastWk=k;const[a,b]=weekLabel(m);head=`<div class="wk"><h2>${a}</h2><span>${b}</span></div>`}
     const out=isOut(v);return head+`<button class="v" data-id="${esc(v.id)}">
@@ -239,9 +248,13 @@ $("#brandName").textContent=MARCA.nombre;$("#lema").textContent=MARCA.lema;docum
 $("#rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.round=b.dataset.r?+b.dataset.r:null;st.shown=b.dataset.r?50:24;render()});
 $("#q").addEventListener("input",e=>{st.q=e.target.value;st.shown=24;render()});
 $("#more").addEventListener("click",()=>{st.shown+=24;render()});
+const abrirTabla=()=>{st.tbl=true;render();$("#tbl").scrollIntoView({behavior:"smooth",block:"start"})};
+$("#tbl").addEventListener("click",e=>{if(e.target.closest("#tblOpen"))abrirTabla();else if(e.target.closest("#tblClose")){st.tbl=false;render()}});
+matchMedia("(max-width:1000px)").addEventListener("change",()=>render());
 $("#grid").addEventListener("click",e=>{
+  if(e.target.closest("#toTbl")){abrirTabla();return}
   if(e.target.closest("#back")){st.round=null;render();return}
-  const t=e.target.closest(".rt");if(t){st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-10,behavior:"smooth"});return}
+  const t=e.target.closest(".rt");if(t){st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
   const b=e.target.closest(".v");if(b)play(videos.find(v=>v.id===b.dataset.id))});
 $("#dclose").addEventListener("click",close);
 $("#dlg").addEventListener("close",()=>{kill();$("#frame").innerHTML=""});

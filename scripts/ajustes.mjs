@@ -73,6 +73,7 @@ export const LIGAS = [
 
   { id:"seriea", nombre:"Serie A", color:"#1a8cff", handle:"@SerieA", futbolData:"SA",
     listas:/English Highlights \| Round (\d+) \| Serie A 2026\/27/i,
+    forzar:{ 10:["qlLxbdZHqGM"] },                          // Atalanta–Parma: no estaba en la lista de la J10
     zonas:{ champions:4, europa:6, descenso:3 } },
 
   { id:"bund", nombre:"Bundesliga", color:"#e4002b", handle:"@bundesliga", futbolData:"BL1",
