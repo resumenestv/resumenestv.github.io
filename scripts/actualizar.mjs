@@ -67,8 +67,10 @@ function parEquipos(titulo) {   // [A, B] si el título nombra un partido
 }
 const GENERICAS = new Set("borussia eintracht olympique stade paris racing club sporting real city united town manchester fc sc sv vfb vfl tsg rb bayer 1899 1904 1846 berlin highlights highlight goal goals gol tor tore scores scored score matchday bundesliga extended all every from and the vs".split(" "));
 function palabrasEquipo(titulo) {
-  const segs = titulo.split("|").map(s => s.trim());
-  const seg = segs.find(s => /\svs\.?\s/i.test(s)) || segs.find(s => /\s[-–]\s/.test(s)) || segs[0];
+  const ROTULO = /journ[ée]e|\bweek\b|matchday|\bround\b|ligue 1|serie a|bundesliga|premier league|laliga|highlights|resumen|r[ée]sum[ée]/i;   // partes que son competición o jornada
+  const segs = titulo.split("|").map(s => s.trim()).filter(s => !ROTULO.test(s) || /\svs\.?\s/i.test(s));
+  if (!segs.length) segs.push(titulo.split("|")[0].trim());
+  const seg = segs.find(s => /\svs\.?\s/i.test(s)) || segs.find(s => /\s[-–]\s/.test(s)) || segs.find(s => /^[^a-z\d]+-[^a-z\d]+$/.test(s)) || segs[0];
   return new Set(norm(seg).replace(/\(?\d+\s*[-–:]\s*\d+\)?/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !GENERICAS.has(w)));
 }
 function clave(s) {   // "Manchester Utd" = "Manchester United FC", "Hull" = "Hull City AFC"…
@@ -217,6 +219,7 @@ async function main() {
     for (const [j, n] of Object.entries(porJ)) {
       const hay = videos.filter(v => v.lg === l.id && v.round === +j).length;
       if (hay < n) avisos.push(`${l.nombre} J${j}: ${hay} de ${n} partidos con vídeo.`);
+      if (hay > n && !cal.some(p => p.jornada === +j && !p.terminado)) avisos.push(`${l.nombre} J${j}: ${hay} vídeos para ${n} partidos (sobra alguno).`);
     }
   }
 

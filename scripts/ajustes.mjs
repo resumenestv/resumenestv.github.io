@@ -85,7 +85,7 @@ export const LIGAS = [
 
   { id:"l1", nombre:"Ligue 1", color:"#c8dc00", handle:"@Ligue1", futbolData:"FL1",
     listas:/\b(\d+)\s*(?:ème|eme|ère|ere|er)\b/i, listasDesde:"2026-07-01",
-    soloPartidos:true, maxMinutos:12, unoPorPartido:true,
+    soloPartidos:true, maxMinutos:8, unoPorPartido:true,   // 8 min: fuera los resúmenes largos comentados
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 ];
 
