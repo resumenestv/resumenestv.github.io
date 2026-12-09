@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -35,6 +36,29 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          AVISOS_TXT: ${{ runner.temp }}/avisos.txt
+
+      # Si falta o sobra algún partido, abre (o actualiza) un aviso en "Issues": GitHub lo manda por correo.
+      # Solo escribe cuando los avisos cambian, y cierra el aviso cuando todo vuelve a estar en orden.
+      - name: Avisar por correo si falta algún partido
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AVISOS_TXT: ${{ runner.temp }}/avisos.txt
+        run: |
+          [ -f "$AVISOS_TXT" ] || exit 0
+          gh label create avisos --color e4002b --description "Partidos que faltan o sobran" --force >/dev/null
+          n=$(gh issue list --label avisos --state open --json number -q '.[0].number')
+          if [ -s "$AVISOS_TXT" ]; then
+            if [ -z "$n" ]; then
+              gh issue create --title "Hay partidos que revisar" --label avisos --body-file "$AVISOS_TXT"
+            else
+              ultimo=$(gh issue view "$n" --json body,comments -q '([.body] + [.comments[].body]) | last')
+              [ "$ultimo" = "$(cat "$AVISOS_TXT")" ] || gh issue comment "$n" --body-file "$AVISOS_TXT"
+            fi
+          elif [ -n "$n" ]; then
+            gh issue close "$n" --comment "Todo en orden: cada jornada terminada ya tiene todos sus vídeos."
+          fi
 
       - name: Guardar los datos en el repositorio
         run: |

@@ -227,6 +227,8 @@ async function main() {
   await writeFile(SALIDA, JSON.stringify(datos));
   await writeFile(AVISOS, `# Avisos\n\nÚltima actualización: ${hoy.toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}\n\n` +
     (avisos.length ? avisos.map(a => "- " + a).join("\n") : "Todo en orden: cada jornada terminada tiene todos sus vídeos.") + "\n");
+  // para el aviso por correo (GitHub Actions): lista de avisos, vacía si todo está en orden
+  if (process.env.AVISOS_TXT) await writeFile(process.env.AVISOS_TXT, avisos.length ? "Hay jornadas que revisar en Resúmenes TV:\n\n" + avisos.map(a => "- " + a).join("\n") + "\n\nCorrígelo en scripts/ajustes.mjs (forzar) o pásale los enlaces a Claude.\n" : "");
   console.log(`${videos.length} vídeos · ${unidadesYouTube} unidades de YouTube · ${avisos.length} avisos`);
   avisos.forEach(a => console.log("AVISO: " + a));
 }
