@@ -133,6 +133,7 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .gl .sc2{font:800 46px/1 "Barlow Condensed",sans-serif;color:var(--lime);letter-spacing:.02em}
 .gl .eq{font-weight:700;font-size:15px;line-height:1.25}
 .gl small{display:flex;align-items:center;gap:6px;font-size:12px;color:#cfe6d6}.gl small i{width:8px;height:8px;border-radius:50%}
+.nota{grid-column:1/-1;margin:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#ffe3dc;color:#7a1a08;font-size:14px;font-weight:500}
 footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
 </style>
 </head>
@@ -192,6 +193,9 @@ function golesSemana(){
     return `<button class="gl" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt="" loading="lazy"><span class="rk">${i+1}</span><span class="ng">${n} goles</span>
     <span class="in"><span class="sc2">${v.score[0]}–${v.score[1]}</span><span class="eq">${esc(v.home)} – ${esc(v.away)}</span><small>${flag(v.lg)}${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""}</small></span></button>`}).join("")}</div></section>`;
 }
+function notaYT(){   // ligas que no dejan ver sus vídeos fuera de YouTube
+  return st.lg!=="all"&&LG[st.lg]?.soloYouTube?`<p class="nota">${flag(st.lg)}${esc(LG[st.lg].nombre)} no permite ver sus resúmenes fuera de YouTube: al pulsarlos se abrirán allí.</p>`:"";
+}
 function tblBtn(inline){   // en móvil, acceso rápido a la clasificación que está al final
   const b=st.lg!=="all"&&CLAS[st.lg]?.filas?.length&&movil()?`<button class="back" id="toTbl">Ver clasificación ↓</button>`:"";
   return inline||!b?b:`<div class="gbar">${b}</div>`;
@@ -210,7 +214,7 @@ let videos=[],errors=[],player=null;
 // Vídeos que han fallado al incrustarse, por liga. Una liga se da por bloqueada tras 3 vídeos distintos fallidos.
 let fails={};try{fails=JSON.parse(localStorage.getItem("vt-fails"))||{};localStorage.removeItem("vt-blocked")}catch(e){}
 const BLOQUEO_TRAS=3;
-const isOut=v=>!v.embed||(fails[v.lg]||[]).includes(v.id)||(fails[v.lg]||[]).length>=BLOQUEO_TRAS;
+const isOut=v=>!!LG[v.lg]?.soloYouTube||!v.embed||(fails[v.lg]||[]).includes(v.id)||(fails[v.lg]||[]).length>=BLOQUEO_TRAS;
 const watch=id=>"https://www.youtube.com/watch?v="+encodeURIComponent(id);
 const ytReady=new Promise(res=>{window.onYouTubeIframeAPIReady=res;const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s)});
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
@@ -256,15 +260,16 @@ function render(){
   const err=errors.length?`<div class="msg" style="grid-column:1/-1;padding:14px 18px">No se pudo cargar: ${errors.map(esc).join(" · ")}</div>`:"";
   if(byRound&&st.round===null&&!q){
     $("#more").hidden=true;
-    $("#grid").innerHTML=err+tblBtn()+rs.map(r=>{const vs=videos.filter(v=>v.lg===st.lg&&v.round===r);const last=vs.map(v=>v.date).sort().pop();
+    $("#grid").innerHTML=err+notaYT()+tblBtn()+rs.map(r=>{const vs=videos.filter(v=>v.lg===st.lg&&v.round===r);const last=vs.map(v=>v.date).sort().pop();
       return `<button class="v rt" data-round="${r}"><div class="th"><img src="${esc(vs[0].thumb)}" alt="" loading="lazy"><b>Jornada ${r}<small>${vs.length} ${vs.length===1?"partido":"partidos"}</small></b></div>
       <div class="meta"><small>${flag(st.lg)}${esc(LG[st.lg].nombre)} · ${fD.format(new Date(last))}</small></div></button>`}).join("");
     return;
   }
   let lastWk="";
+  const nota=notaYT();
   const back=byRound&&st.round!==null?`<button class="back" id="back">← Todas las jornadas</button>`:"";
   const portada=st.lg==="all"&&!q&&st.round===null?golesSemana():"";
-  $("#grid").innerHTML=err+portada+(back||tblBtn()?`<div class="gbar">${back}${tblBtn(true)}</div>`:"")+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
+  $("#grid").innerHTML=err+nota+portada+(back||tblBtn()?`<div class="gbar">${back}${tblBtn(true)}</div>`:"")+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
     if(byRound){const kr="r"+v.round;if(kr!==lastWk){lastWk=kr;const n=list.filter(x=>x.round===v.round).length;head=`<div class="wk"><h2>Jornada ${v.round}</h2><span>${n} ${n===1?"partido":"partidos"}</span></div>`}}
     else if(k!==lastWk){lastWk=k;const[a,b]=weekLabel(m);head=`<div class="wk"><h2>${a}</h2><span>${b}</span></div>`}
     const out=isOut(v);return head+`<button class="v" data-id="${esc(v.id)}">

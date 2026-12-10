@@ -59,10 +59,11 @@ export const CALENDARIO_PREMIER_RESPALDO = {
 //   fijos         { jornada: ["id", ...] } esas jornadas usan exactamente esos vídeos
 //   forzar        { jornada: ["id", ...] } añade esos vídeos a su jornada y ganan a cualquier otro del mismo partido
 //   pais          bandera que se muestra (es, en, it, de, fr)
+//   soloYouTube   la liga no deja ver sus vídeos fuera de YouTube: se abren allí desde el primer clic
 //   zonas         colores de la clasificación
 // El "id" de un vídeo es lo que va tras "watch?v=" en su enlace de YouTube.
 export const LIGAS = [
-  { id:"laliga", pais:"es", nombre:"LaLiga", color:"#ff4b44", handle:"@LaLiga", futbolData:"PD",
+  { id:"laliga", soloYouTube:true, pais:"es", nombre:"LaLiga", color:"#ff4b44", handle:"@LaLiga", futbolData:"PD",
     listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA EA SPORTS 2026\/27/i,
     zonas:{ champions:4, europa:6, descenso:3 } },
 
@@ -85,7 +86,7 @@ export const LIGAS = [
     forzar:{ 5:["VCTZvvBjr3U"], 8:["sjpjQmQyEYw"], 12:["8hRx3d6sBC0"] },
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 
-  { id:"l1", pais:"fr", nombre:"Ligue 1", color:"#c8dc00", handle:"@Ligue1", futbolData:"FL1",
+  { id:"l1", soloYouTube:true, pais:"fr", nombre:"Ligue 1", color:"#c8dc00", handle:"@Ligue1", futbolData:"FL1",
     listas:/\b(\d+)\s*(?:ème|eme|ère|ere|er)\b/i, listasDesde:"2026-07-01",
     soloPartidos:true, maxMinutos:8, unoPorPartido:true,   // 8 min: fuera los resúmenes largos comentados
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },

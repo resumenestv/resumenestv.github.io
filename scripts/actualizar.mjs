@@ -284,7 +284,7 @@ async function main() {
     }
   }
 
-  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais }) => ({ id, nombre, color, pais })), videos, clasificaciones };
+  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais, soloYouTube }) => ({ id, nombre, color, pais, soloYouTube: !!soloYouTube })), videos, clasificaciones };
   await writeFile(SALIDA, JSON.stringify(datos));
   await writeFile(AVISOS, `# Avisos\n\nÚltima actualización: ${hoy.toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}\n\n` +
     (avisos.length ? avisos.map(a => "- " + a).join("\n") : "Todo en orden: cada jornada terminada tiene todos sus vídeos.") + "\n");
