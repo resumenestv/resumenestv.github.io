@@ -90,6 +90,11 @@ export const LIGAS = [
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 ];
 
+// Correcciones a mano de un vídeo concreto: { "id": { marcador:[local, visitante], titulo:"..." } }
+// Normalmente no hace falta: si el título y football-data no coinciden, manda football-data y el título se corrige solo.
+export const CORRECCIONES = {
+};
+
 // Clasificaciones de respaldo (9 dic 2026). Solo se usan si football-data.org no responde y no hay datos anteriores.
 // [equipo, PJ, G, E, P, Pts]
 export const CLASIFICACION_RESPALDO = { fecha:"9 dic 2026",

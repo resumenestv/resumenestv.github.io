@@ -5,7 +5,7 @@
 //  Variables de entorno: YOUTUBE_API_KEY (obligatoria), FOOTBALL_DATA_TOKEN (opcional).
 // ============================================================================
 import { readFile, writeFile } from "node:fs/promises";
-import { LIGAS, TEMPORADA_DESDE, CALENDARIO_PREMIER_RESPALDO, CLASIFICACION_RESPALDO } from "./ajustes.mjs";
+import { LIGAS, TEMPORADA_DESDE, CALENDARIO_PREMIER_RESPALDO, CLASIFICACION_RESPALDO, CORRECCIONES } from "./ajustes.mjs";
 
 const RAIZ = new URL("../", import.meta.url);
 const SALIDA = new URL("data/datos.json", RAIZ);
@@ -233,20 +233,30 @@ async function main() {
   }
   videos.sort((a, b) => b.date.localeCompare(a.date));
 
-  // marcador de cada vídeo (para "los partidos con más goles"): manda el que escribe la liga en el título;
-  // si no lo trae (Serie A, Bundesliga…), el resultado oficial de football-data. Nombres: los de football-data.
+  // marcador de cada vídeo (para "los partidos con más goles"): manda el resultado oficial de football-data;
+  // si aún no lo tiene, el que escribe la liga en el título. Si no coinciden, se corrige también el título que se muestra.
   for (const l of LIGAS) {
     const cal = futbol[l.id]?.calendario;
     const vs = videos.filter(v => v.lg === l.id);
     let distintos = 0;
     for (const v of vs) {
       const r = cal ? resultadoPara(v, cal) : null, t = marcadorTitulo(v.title);
-      if (r && t && (r.goles[0] !== t.goles[0] || r.goles[1] !== t.goles[1])) { distintos++; console.log(`  marcador distinto (manda el título): ${v.title.slice(0, 70)} · football-data ${r.goles.join("-")}`); }
-      const goles = t?.goles || r?.goles;
+      if (r && t && (r.goles[0] !== t.goles[0] || r.goles[1] !== t.goles[1])) {
+        distintos++; console.log(`  marcador distinto (manda football-data ${r.goles.join("-")}): ${v.title.slice(0, 70)}`);
+        v.title = v.title.replace(/\(\s*\d{1,2}\s*-\s*\d{1,2}\s*\)/, `(${r.goles[0]}-${r.goles[1]})`).replace(/(\s)\d{1,2}\s*-\s*\d{1,2}(\s)/, `$1${r.goles[0]} - ${r.goles[1]}$2`);
+      }
+      const goles = r?.goles || t?.goles;
       if (goles) { v.home = r?.local || t.local; v.away = r?.visitante || t.visitante; v.score = goles; }
       else if (cal) { delete v.home; delete v.away; delete v.score; }
     }
-    console.log(`${l.nombre}: ${vs.filter(v => v.score).length} de ${vs.length} vídeos con marcador${distintos ? ` (${distintos} corregido por el título)` : ""}`);
+    console.log(`${l.nombre}: ${vs.filter(v => v.score).length} de ${vs.length} vídeos con marcador${distintos ? ` (${distintos} título corregido)` : ""}`);
+  }
+
+  // correcciones a mano de ajustes.mjs (marcador o título de un vídeo concreto)
+  for (const [id, c] of Object.entries(CORRECCIONES || {})) {
+    const v = videos.find(x => x.id === id); if (!v) continue;
+    if (c.marcador) v.score = c.marcador;
+    if (c.titulo) v.title = c.titulo;
   }
 
   // 3) clasificaciones
