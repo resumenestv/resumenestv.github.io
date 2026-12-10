@@ -220,7 +220,9 @@ function dur(iso){const m=iso?.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!
 
 function renderHero(){
   const lr=LIGAS.map(l=>{const vs=videos.filter(v=>v.lg===l.id);if(!vs.length)return"";
-    const rs=vs.filter(v=>v.round).map(v=>v.round),r=rs.length?Math.max(...rs):null;
+    // última jornada "de verdad": la más alta con al menos 5 partidos (no la de 2 partidos adelantados)
+    const cnt={};vs.forEach(v=>{if(v.round)cnt[v.round]=(cnt[v.round]||0)+1});
+    const rs=Object.keys(cnt).map(Number),llenas=rs.filter(x=>cnt[x]>=5),r=rs.length?Math.max(...(llenas.length?llenas:rs)):null;
     const n=r?vs.filter(v=>v.round===r).length:vs.length;
     return `<button data-lg="${l.id}" data-r="${r??""}"><i style="background:${l.color}"></i><b>${esc(l.nombre)}</b><span>${r?"Jornada "+r+" · ":""}${n} ${r?(n===1?"partido":"partidos"):"vídeos"}</span><em>›</em></button>`}).join("");
   $("#last").innerHTML=`<h2>Última jornada</h2>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
