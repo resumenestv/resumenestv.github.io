@@ -5,7 +5,7 @@
 //  Variables de entorno: YOUTUBE_API_KEY (obligatoria), FOOTBALL_DATA_TOKEN (opcional).
 // ============================================================================
 import { readFile, writeFile } from "node:fs/promises";
-import { LIGAS, TEMPORADA_DESDE, CALENDARIO_PREMIER_RESPALDO, CLASIFICACION_RESPALDO, CORRECCIONES } from "./ajustes.mjs";
+import { LIGAS, TEMPORADA_DESDE, CALENDARIO_PREMIER_RESPALDO, CLASIFICACION_RESPALDO, CORRECCIONES, NOMBRES } from "./ajustes.mjs";
 
 const RAIZ = new URL("../", import.meta.url);
 const SALIDA = new URL("data/datos.json", RAIZ);
@@ -246,7 +246,8 @@ async function main() {
         v.title = v.title.replace(/\(\s*\d{1,2}\s*-\s*\d{1,2}\s*\)/, `(${r.goles[0]}-${r.goles[1]})`).replace(/(\s)\d{1,2}\s*-\s*\d{1,2}(\s)/, `$1${r.goles[0]} - ${r.goles[1]}$2`);
       }
       const goles = r?.goles || t?.goles;
-      if (goles) { v.home = r?.local || t.local; v.away = r?.visitante || t.visitante; v.score = goles; }
+      const nom = x => NOMBRES?.[l.id]?.[x] || x;
+      if (goles) { v.home = nom(r?.local || t.local); v.away = nom(r?.visitante || t.visitante); v.score = goles; }
       else if (cal) { delete v.home; delete v.away; delete v.score; }
     }
     console.log(`${l.nombre}: ${vs.filter(v => v.score).length} de ${vs.length} vídeos con marcador${distintos ? ` (${distintos} título corregido)` : ""}`);
@@ -263,7 +264,7 @@ async function main() {
   const clasificaciones = {};
   for (const l of LIGAS) {
     const fd = futbol[l.id]?.filas;
-    clasificaciones[l.id] = fd?.length ? { fecha: fechaTxt, zonas: l.zonas, filas: fd }
+    clasificaciones[l.id] = fd?.length ? { fecha: fechaTxt, zonas: l.zonas, filas: fd.map(f => [NOMBRES?.[l.id]?.[f[0]] || f[0], ...f.slice(1)]) }
       : previo.clasificaciones?.[l.id] || (CLASIFICACION_RESPALDO[l.id] && { fecha: CLASIFICACION_RESPALDO.fecha, zonas: l.zonas, filas: CLASIFICACION_RESPALDO[l.id] });
   }
 

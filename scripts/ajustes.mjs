@@ -92,6 +92,21 @@ export const LIGAS = [
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 ];
 
+// Nombres de equipo tal como se muestran en la web (football-data los da en inglés o abreviados).
+// Ojo: "Mis equipos" se guarda con estos nombres; si cambias uno, quien lo tenga marcado tendrá que volver a elegirlo.
+export const NOMBRES = {
+  laliga: { "Atleti":"Atlético de Madrid", "Barça":"Barcelona", "Athletic":"Athletic Club", "Sevilla FC":"Sevilla", "Santander":"Racing de Santander",
+            "Deportivo":"Deportivo de La Coruña", "Real Betis":"Betis" },
+  epl:    { "Man City":"Manchester City", "Man United":"Manchester United", "Brighton Hove":"Brighton", "Nottingham":"Nottingham Forest",
+            "Leeds United":"Leeds", "Ipswich Town":"Ipswich", "Coventry City":"Coventry", "Hull City":"Hull" },
+  seriea: { "Como 1907":"Como", "Venezia FC":"Venezia" },
+  bund:   { "1. FC Köln":"Colonia", "Bayern":"Bayern Múnich", "Dortmund":"Borussia Dortmund", "Bremen":"Werder Bremen", "Frankfurt":"Eintracht Fráncfort",
+            "Freiburg":"Friburgo", "HSV":"Hamburgo", "Leverkusen":"Bayer Leverkusen", "M'gladbach":"Mönchengladbach", "Mainz":"Mainz 05",
+            "SC Paderborn":"Paderborn", "Augsburg":"Augsburgo" },
+  l1:     { "Angers SCO":"Angers", "Olympique Lyon":"Lyon", "Marseille":"Marsella", "Monaco":"Mónaco", "Nice":"Niza", "RC Lens":"Lens",
+            "Stade Rennais":"Rennes", "Strasbourg":"Estrasburgo", "Le Havre":"Le Havre", "Le Mans":"Le Mans" },
+};
+
 // Correcciones a mano de un vídeo concreto: { "id": { marcador:[local, visitante], titulo:"..." } }
 // Normalmente no hace falta: si el título y football-data no coinciden, manda football-data y el título se corrige solo.
 export const CORRECCIONES = {
