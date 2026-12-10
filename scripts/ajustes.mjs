@@ -58,25 +58,26 @@ export const CALENDARIO_PREMIER_RESPALDO = {
 //   unoPorPartido si hay varios vídeos del mismo partido, se queda el más largo
 //   fijos         { jornada: ["id", ...] } esas jornadas usan exactamente esos vídeos
 //   forzar        { jornada: ["id", ...] } añade esos vídeos a su jornada y ganan a cualquier otro del mismo partido
+//   pais          bandera que se muestra (es, en, it, de, fr)
 //   zonas         colores de la clasificación
 // El "id" de un vídeo es lo que va tras "watch?v=" en su enlace de YouTube.
 export const LIGAS = [
-  { id:"laliga", nombre:"LaLiga", color:"#ff4b44", handle:"@LaLiga", futbolData:"PD",
+  { id:"laliga", pais:"es", nombre:"LaLiga", color:"#ff4b44", handle:"@LaLiga", futbolData:"PD",
     listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA EA SPORTS 2026\/27/i,
     zonas:{ champions:4, europa:6, descenso:3 } },
 
-  { id:"epl", nombre:"Premier League", color:"#7b3cff", handle:"@DAZNFutbol", futbolData:"PL",
+  { id:"epl", pais:"en", nombre:"Premier League", color:"#7b3cff", handle:"@DAZNFutbol", futbolData:"PL",
     lista:"PLIjHqOv6WkkKvqweAMpQe2Xwb3nsbXz_o", subidas:300,       // "Highlights ▶︎ Premier League" de DAZN Fútbol
     filtro:/\|\s*Highlights Premier League\s*$/i,
     porCalendario:true, unoPorPartido:true, fijos:VIDEOS_PREMIER,
     zonas:{ champions:4, europa:6, descenso:3 } },
 
-  { id:"seriea", nombre:"Serie A", color:"#1a8cff", handle:"@SerieA", futbolData:"SA",
+  { id:"seriea", pais:"it", nombre:"Serie A", color:"#1a8cff", handle:"@SerieA", futbolData:"SA",
     listas:/English Highlights \| Round (\d+) \| Serie A 2026\/27/i,
     forzar:{ 10:["qlLxbdZHqGM"] },                          // Atalanta–Parma: no estaba en la lista de la J10
     zonas:{ champions:4, europa:6, descenso:3 } },
 
-  { id:"bund", nombre:"Bundesliga", color:"#e4002b", handle:"@bundesliga", futbolData:"BL1",
+  { id:"bund", pais:"de", nombre:"Bundesliga", color:"#e4002b", handle:"@bundesliga", futbolData:"BL1",
     listas:/Match\s*day\s*(\d+)\s*[-–—]\s*2026\/27/i,
     excluir:/Bundesliga\s*2\b|2\.\s*Bundesliga|lego/i,
     jornadaTitulo:/\b(?:Match\s*day|MD)\s*(\d+)\b/i,
@@ -84,7 +85,7 @@ export const LIGAS = [
     forzar:{ 5:["VCTZvvBjr3U"], 8:["sjpjQmQyEYw"], 12:["8hRx3d6sBC0"] },
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 
-  { id:"l1", nombre:"Ligue 1", color:"#c8dc00", handle:"@Ligue1", futbolData:"FL1",
+  { id:"l1", pais:"fr", nombre:"Ligue 1", color:"#c8dc00", handle:"@Ligue1", futbolData:"FL1",
     listas:/\b(\d+)\s*(?:ème|eme|ère|ere|er)\b/i, listasDesde:"2026-07-01",
     soloPartidos:true, maxMinutos:8, unoPorPartido:true,   // 8 min: fuera los resúmenes largos comentados
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },

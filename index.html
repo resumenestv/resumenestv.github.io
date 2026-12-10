@@ -47,10 +47,10 @@ button,input{font:inherit}:focus-visible{outline:3px solid var(--lime);outline-o
 .search{display:flex;align-items:center;background:#fff;border-radius:14px;padding:0 16px;min-height:58px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .search input{border:0;outline:0;background:none;color:#0b2116;font-size:17px;padding:14px 10px;width:100%}
 .facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:18px;color:#9fc4ad;font-size:14px}
-.facts b{color:#fff;font:700 22px/1 "Barlow Condensed",sans-serif;margin-right:4px}
+.vivo{display:inline-flex;align-items:center;gap:8px}.vivo i{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(228,255,60,.18)}
 .last{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 14px 10px}
 .last h2{margin:0 6px 8px;font-size:24px;line-height:1.1;color:#fff}
-.last button{display:grid;grid-template-columns:12px minmax(0,1fr) auto 14px;gap:12px;align-items:center;width:100%;min-height:54px;padding:6px 8px;border:0;border-top:1px solid rgba(255,255,255,.1);background:none;color:#eaf6ee;text-align:left;cursor:pointer;border-radius:10px;font-size:16px}
+.last button{display:grid;grid-template-columns:21px minmax(0,1fr) auto 14px;gap:12px;align-items:center;width:100%;min-height:54px;padding:6px 8px;border:0;border-top:1px solid rgba(255,255,255,.1);background:none;color:#eaf6ee;text-align:left;cursor:pointer;border-radius:10px;font-size:16px}
 .last button:hover{background:rgba(255,255,255,.08)}
 .last i{width:12px;height:12px;border-radius:50%}.last b{font-weight:600}.last span{color:#9fc4ad;font-size:14px;white-space:nowrap}.last em{font-style:normal;color:var(--lime);font-weight:700}
 .last .ld{color:#9fc4ad;font-size:14px;padding:14px 8px}
@@ -116,6 +116,8 @@ aside.tbl td{padding:5px 4px;border-top:1px solid var(--line);text-align:right;f
 aside.tbl td:nth-child(2){text-align:left;white-space:normal;font-weight:500}aside.tbl td:last-child{font-weight:800}
 aside.tbl td:first-child{width:28px;text-align:center;font-weight:700;border-left:4px solid transparent}
 tr.z-ucl td:first-child{border-left-color:#1a8cff}tr.z-uel td:first-child{border-left-color:#ff9f1a}tr.z-pro td:first-child{border-left-color:#ffd400}tr.z-des td:first-child{border-left-color:var(--hot)}
+.flag{width:21px;height:14px;border-radius:2.5px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12);display:inline-block;vertical-align:-2px}
+small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-top:10px}.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .goles{grid-column:1/-1;margin-bottom:10px}
 .goles .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
@@ -155,7 +157,7 @@ footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:ce
   </div>
 </header>
 <nav class="navbar" aria-label="Ligas y jornadas"><div class="in">
-  <div class="navrow"><div class="tabs" id="tabs"></div><div class="stat" id="count"></div></div>
+  <div class="navrow"><div class="tabs" id="tabs"></div></div>
   <div class="rounds" id="rounds" hidden></div>
 </div></nav>
 
@@ -188,7 +190,7 @@ function golesSemana(){
   if(top.length<3)return"";
   return `<section class="goles"><div class="hd"><h2>Los partidos con más goles de la semana</h2><span>Últimos 7 días · las 5 ligas</span></div><div class="gl5">${top.map((v,i)=>{const n=v.score[0]+v.score[1];
     return `<button class="gl" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt="" loading="lazy"><span class="rk">${i+1}</span><span class="ng">${n} goles</span>
-    <span class="in"><span class="sc2">${v.score[0]}–${v.score[1]}</span><span class="eq">${esc(v.home)} – ${esc(v.away)}</span><small><i style="background:${LG[v.lg].color}"></i>${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""}</small></span></button>`}).join("")}</div></section>`;
+    <span class="in"><span class="sc2">${v.score[0]}–${v.score[1]}</span><span class="eq">${esc(v.home)} – ${esc(v.away)}</span><small>${flag(v.lg)}${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""}</small></span></button>`}).join("")}</div></section>`;
 }
 function tblBtn(inline){   // en móvil, acceso rápido a la clasificación que está al final
   const b=st.lg!=="all"&&CLAS[st.lg]?.filas?.length&&movil()?`<button class="back" id="toTbl">Ver clasificación ↓</button>`:"";
@@ -224,16 +226,22 @@ function renderHero(){
     const cnt={};vs.forEach(v=>{if(v.round)cnt[v.round]=(cnt[v.round]||0)+1});
     const rs=Object.keys(cnt).map(Number),llenas=rs.filter(x=>cnt[x]>=5),r=rs.length?Math.max(...(llenas.length?llenas:rs)):null;
     const n=r?vs.filter(v=>v.round===r).length:vs.length;
-    return `<button data-lg="${l.id}" data-r="${r??""}"><i style="background:${l.color}"></i><b>${esc(l.nombre)}</b><span>${r?"Jornada "+r+" · ":""}${n} ${r?(n===1?"partido":"partidos"):"vídeos"}</span><em>›</em></button>`}).join("");
+    return `<button data-lg="${l.id}" data-r="${r??""}">${flag(l.id)}<b>${esc(l.nombre)}</b><span>${r?"Jornada "+r+" · ":""}${n} ${r?(n===1?"partido":"partidos"):"vídeos"}</span><em>›</em></button>`}).join("");
   $("#last").innerHTML=`<h2>Última jornada</h2>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
-  const nj=new Set(videos.filter(v=>v.round).map(v=>v.lg+v.round)).size,nl=new Set(videos.map(v=>v.lg)).size;
   const hace=actualizado?Math.max(0,Math.round((Date.now()-new Date(actualizado))/6e4)):null;
   const txt=hace==null?"":hace<60?`hace ${hace} min`:hace<1440?`hace ${Math.round(hace/60)} h`:`hace ${Math.round(hace/1440)} días`;
-  $("#facts").innerHTML=videos.length?`<span><b>${videos.length}</b>resúmenes</span><span><b>${nj}</b>jornadas</span><span><b>${nl}</b>ligas</span>${txt?`<span>Actualizado ${txt}</span>`:""}`:"";
+  $("#facts").innerHTML=txt?`<span class="vivo"><i></i>Actualizado ${txt}</span>`:"";
 }
+const PAIS={laliga:"es",epl:"en",seriea:"it",bund:"de",l1:"fr"};
+const BANDERA={
+  es:'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
+  en:'<rect width="30" height="20" fill="#fff"/><rect x="12.5" width="5" height="20" fill="#ce1124"/><rect y="7.5" width="30" height="5" fill="#ce1124"/>',
+  it:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#009246"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
+  de:'<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.34" fill="#dd0000"/><rect width="30" height="6.67" fill="#000"/>',
+  fr:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#002654"/><rect x="20" width="10" height="20" fill="#ce1126"/>'};
+const flag=lg=>{const c=LG[lg]?.pais||PAIS[lg];return BANDERA[c]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${BANDERA[c]}</svg>`:""};
 function renderTabs(){
-  const n=id=>videos.filter(v=>id==="all"||v.lg===id).length;
-  $("#tabs").innerHTML=[["all","Todas","#fff"],...LIGAS.map(l=>[l.id,l.nombre,l.color])].map(([id,nm,c])=>`<button data-lg="${id}" aria-pressed="${st.lg===id}"><i style="background:${c}"></i>${esc(nm)} <span style="opacity:.7;font-size:13px">${n(id)}</span></button>`).join("");
+  $("#tabs").innerHTML=LIGAS.map(l=>`<button data-lg="${l.id}" aria-pressed="${st.lg===l.id}" title="${st.lg===l.id?"Volver a la portada":esc(l.nombre)}">${flag(l.id)}${esc(l.nombre)}</button>`).join("");
 }
 function render(){
   renderTabs();renderHero();
@@ -245,13 +253,12 @@ function render(){
   const byRound=rs.length>0;
   let list=videos.filter(v=>(st.lg==="all"||v.lg===st.lg)&&(st.round===null||v.round===st.round)&&(!q||norm(v.title).includes(q)));
   if(byRound)list=[...list].sort((a,b)=>(b.round-a.round)||b.date.localeCompare(a.date));
-  $("#count").textContent=list.length+(list.length===1?" resumen":" resúmenes");
   const err=errors.length?`<div class="msg" style="grid-column:1/-1;padding:14px 18px">No se pudo cargar: ${errors.map(esc).join(" · ")}</div>`:"";
   if(byRound&&st.round===null&&!q){
-    $("#count").textContent=rs.length+" jornadas";$("#more").hidden=true;
+    $("#more").hidden=true;
     $("#grid").innerHTML=err+tblBtn()+rs.map(r=>{const vs=videos.filter(v=>v.lg===st.lg&&v.round===r);const last=vs.map(v=>v.date).sort().pop();
       return `<button class="v rt" data-round="${r}"><div class="th"><img src="${esc(vs[0].thumb)}" alt="" loading="lazy"><b>Jornada ${r}<small>${vs.length} ${vs.length===1?"partido":"partidos"}</small></b></div>
-      <div class="meta"><small><i style="background:${LG[st.lg].color}"></i>${esc(LG[st.lg].nombre)} · ${fD.format(new Date(last))}</small></div></button>`}).join("");
+      <div class="meta"><small>${flag(st.lg)}${esc(LG[st.lg].nombre)} · ${fD.format(new Date(last))}</small></div></button>`}).join("");
     return;
   }
   let lastWk="";
@@ -262,7 +269,7 @@ function render(){
     else if(k!==lastWk){lastWk=k;const[a,b]=weekLabel(m);head=`<div class="wk"><h2>${a}</h2><span>${b}</span></div>`}
     const out=isOut(v);return head+`<button class="v" data-id="${esc(v.id)}">
     <div class="th"><img src="${esc(v.thumb)}" alt="" loading="lazy"><div class="pl"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></span></div>${v.dur?`<span class="dur">${esc(v.dur)}</span>`:""}</div>
-    <div class="meta"><h3>${esc(v.title)}</h3><small><i style="background:${LG[v.lg].color}"></i>${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""} · ${fD.format(new Date(v.date))}${out?'<span class="yt">Se ve en YouTube ↗</span>':""}</small></div></button>`}).join("")
+    <div class="meta"><h3>${esc(v.title)}</h3><small>${flag(v.lg)}${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""} · ${fD.format(new Date(v.date))}${out?'<span class="yt">Se ve en YouTube ↗</span>':""}</small></div></button>`}).join("")
     :(videos.length?`<div class="msg">No hay resúmenes que coincidan con la búsqueda.</div>`:""));
   $("#more").hidden=list.length<=st.shown;
 }
@@ -283,7 +290,7 @@ async function play(v){
 }
 function close(){kill();$("#frame").innerHTML="";$("#dlg").close()}
 
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lg=b.dataset.lg;st.shown=24;gc("liga/"+st.lg,"Liga: "+(LG[st.lg]?.nombre||"Todas"));
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lg=st.lg===b.dataset.lg?"all":b.dataset.lg;st.shown=24;gc("liga/"+st.lg,"Liga: "+(LG[st.lg]?.nombre||"Todas"));
   st.round=null;render()});
 $("#last").addEventListener("click",e=>{const b=e.target.closest("button[data-lg]");if(!b)return;gc("ultima-jornada/"+b.dataset.lg,"Última jornada: "+jn(b.dataset.lg,b.dataset.r));st.lg=b.dataset.lg;st.round=b.dataset.r?+b.dataset.r:null;st.shown=50;st.q="";$("#q").value="";render();
   window.scrollTo({top:$(".navbar").offsetTop,behavior:"smooth"})});
