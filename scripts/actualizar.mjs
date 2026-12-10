@@ -214,12 +214,17 @@ async function main() {
   // 4) cruce: partidos terminados (hace más de 24 h) frente a vídeos encontrados
   for (const l of LIGAS) {
     const cal = futbol[l.id]?.calendario; if (!cal) continue;
-    const porJ = {};
-    for (const p of cal) if (p.terminado && new Date(p.hora) < new Date(hoy - 26 * 3600e3)) porJ[p.jornada] = (porJ[p.jornada] || 0) + 1;
-    for (const [j, n] of Object.entries(porJ)) {
+    // faltan: solo partidos terminados hace más de 26 h (da tiempo a que suban el vídeo)
+    // sobran: frente a todos los partidos ya terminados, aunque sean de ayer
+    const viejos = {}, jugados = {};
+    for (const p of cal) if (p.terminado) {
+      jugados[p.jornada] = (jugados[p.jornada] || 0) + 1;
+      if (new Date(p.hora) < new Date(hoy - 26 * 3600e3)) viejos[p.jornada] = (viejos[p.jornada] || 0) + 1;
+    }
+    for (const j of Object.keys(jugados)) {
       const hay = videos.filter(v => v.lg === l.id && v.round === +j).length;
-      if (hay < n) avisos.push(`${l.nombre} J${j}: ${hay} de ${n} partidos con vídeo.`);
-      if (hay > n && !cal.some(p => p.jornada === +j && !p.terminado)) avisos.push(`${l.nombre} J${j}: ${hay} vídeos para ${n} partidos (sobra alguno).`);
+      if (viejos[j] && hay < viejos[j]) avisos.push(`${l.nombre} J${j}: ${hay} de ${viejos[j]} partidos con vídeo.`);
+      if (hay > jugados[j] && !cal.some(p => p.jornada === +j && !p.terminado)) avisos.push(`${l.nombre} J${j}: ${hay} vídeos para ${jugados[j]} partidos (sobra alguno).`);
     }
   }
 
