@@ -177,6 +177,17 @@ function resultadoPara(v, cal) {
   return mejor && { local: mejor.eqL.shortName || mejor.eqL.name, visitante: mejor.eqV.shortName || mejor.eqV.name, goles: mejor.goles };
 }
 
+// Marcador escrito en el título por la propia liga: "SEVILLA FC 6 - 1 MÁLAGA CF | …" o "Le Mans - Brest (0-2) | …"
+const capital = s => s.toLowerCase().replace(/(^|[\s\-.(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Fc|Cf|Afc|Ac|As|Ss|Ssc|Rc|Rcd|Ud|Cd|Sc|Rb|Vfb|Vfl|Tsg|Fsv|Psg|Ogc|Losc|Bvb)\b/g, x => x.toUpperCase());
+function marcadorTitulo(titulo) {
+  const s = titulo.split("|")[0].trim();
+  let m = s.match(/^(.+?)\s(\d{1,2})\s*-\s*(\d{1,2})\s(.+)$/);
+  if (m && /\p{L}{3}/u.test(m[1]) && /\p{L}{3}/u.test(m[4])) return { local: capital(m[1].trim()), visitante: capital(m[4].trim()), goles: [+m[2], +m[3]] };
+  m = s.match(/^(.+?)\s+(?:vs\.?|-)\s+(.+?)\s*\((\d{1,2})\s*-\s*(\d{1,2})\)/i);
+  if (m) return { local: capital(m[1].trim()), visitante: capital(m[2].trim()), goles: [+m[3], +m[4]] };
+  return null;
+}
+
 // ------------------------------------------------------- football-data.org
 async function datosFutbol(l) {
   const [tabla, partidos] = [await futbolData(`competitions/${l.futbolData}/standings`), await futbolData(`competitions/${l.futbolData}/matches`)];
@@ -222,12 +233,20 @@ async function main() {
   }
   videos.sort((a, b) => b.date.localeCompare(a.date));
 
-  // marcador oficial de cada vídeo (para "los partidos con más goles")
+  // marcador de cada vídeo (para "los partidos con más goles"): manda el que escribe la liga en el título;
+  // si no lo trae (Serie A, Bundesliga…), el resultado oficial de football-data. Nombres: los de football-data.
   for (const l of LIGAS) {
-    const cal = futbol[l.id]?.calendario; if (!cal) continue;
+    const cal = futbol[l.id]?.calendario;
     const vs = videos.filter(v => v.lg === l.id);
-    for (const v of vs) { const r = resultadoPara(v, cal); if (r) { v.home = r.local; v.away = r.visitante; v.score = r.goles; } else { delete v.home; delete v.away; delete v.score; } }
-    console.log(`${l.nombre}: ${vs.filter(v => v.score).length} de ${vs.length} vídeos con marcador`);
+    let distintos = 0;
+    for (const v of vs) {
+      const r = cal ? resultadoPara(v, cal) : null, t = marcadorTitulo(v.title);
+      if (r && t && (r.goles[0] !== t.goles[0] || r.goles[1] !== t.goles[1])) { distintos++; console.log(`  marcador distinto (manda el título): ${v.title.slice(0, 70)} · football-data ${r.goles.join("-")}`); }
+      const goles = t?.goles || r?.goles;
+      if (goles) { v.home = r?.local || t.local; v.away = r?.visitante || t.visitante; v.score = goles; }
+      else if (cal) { delete v.home; delete v.away; delete v.score; }
+    }
+    console.log(`${l.nombre}: ${vs.filter(v => v.score).length} de ${vs.length} vídeos con marcador${distintos ? ` (${distintos} corregido por el título)` : ""}`);
   }
 
   // 3) clasificaciones
