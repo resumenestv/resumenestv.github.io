@@ -159,13 +159,32 @@ async function cargarLiga(l, calendario) {
   });
 }
 
+// ------------------------------------------------------ marcador de cada vídeo
+// Cruza el título del vídeo con los partidos terminados de su jornada: el partido cuyos dos equipos
+// aparecen en el título (por nombre, nombre corto o siglas) y con más palabras en común.
+const GEN_EQ = new Set("club futbol football calcio sport sports real association de la del".split(" "));
+const palabrasDe = eq => new Set([...norm([eq?.name, eq?.shortName].filter(Boolean).join(" ")).split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !GEN_EQ.has(w)),
+                                   ...(eq?.tla ? [eq.tla.toLowerCase()] : [])]);
+function resultadoPara(v, cal) {
+  if (!cal || v.round == null) return null;
+  const t = new Set(norm(v.title).split(/[^a-z0-9]+/));
+  let mejor = null, max = 0;
+  for (const p of cal) {
+    if (p.jornada !== v.round || !p.terminado || p.goles?.[0] == null) continue;
+    const a = [...palabrasDe(p.eqL)].filter(w => t.has(w)).length, b = [...palabrasDe(p.eqV)].filter(w => t.has(w)).length;
+    if (a && b && a + b > max) { max = a + b; mejor = p; }
+  }
+  return mejor && { local: mejor.eqL.shortName || mejor.eqL.name, visitante: mejor.eqV.shortName || mejor.eqV.name, goles: mejor.goles };
+}
+
 // ------------------------------------------------------- football-data.org
 async function datosFutbol(l) {
   const [tabla, partidos] = [await futbolData(`competitions/${l.futbolData}/standings`), await futbolData(`competitions/${l.futbolData}/matches`)];
   const total = (tabla.standings || []).find(s => s.type === "TOTAL")?.table || [];
   const filas = total.map(f => [f.team.shortName || f.team.name, f.playedGames, f.won, f.draw, f.lost, f.points]);
   const calendario = (partidos.matches || []).map(m => ({ jornada: m.matchday, local: m.homeTeam.name || m.homeTeam.shortName, visitante: m.awayTeam.name || m.awayTeam.shortName,
-    terminado: ["FINISHED", "AWARDED"].includes(m.status), hora: m.utcDate }));
+    terminado: ["FINISHED", "AWARDED"].includes(m.status), hora: m.utcDate,
+    eqL: m.homeTeam, eqV: m.awayTeam, goles: [m.score?.fullTime?.home, m.score?.fullTime?.away] }));
   return { filas, calendario };
 }
 
@@ -202,6 +221,14 @@ async function main() {
     }
   }
   videos.sort((a, b) => b.date.localeCompare(a.date));
+
+  // marcador oficial de cada vídeo (para "los partidos con más goles")
+  for (const l of LIGAS) {
+    const cal = futbol[l.id]?.calendario; if (!cal) continue;
+    const vs = videos.filter(v => v.lg === l.id);
+    for (const v of vs) { const r = resultadoPara(v, cal); if (r) { v.home = r.local; v.away = r.visitante; v.score = r.goles; } else { delete v.home; delete v.away; delete v.score; } }
+    console.log(`${l.nombre}: ${vs.filter(v => v.score).length} de ${vs.length} vídeos con marcador`);
+  }
 
   // 3) clasificaciones
   const clasificaciones = {};
