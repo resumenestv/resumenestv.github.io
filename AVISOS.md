@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 10/12/2026, 7:46:49
+Última actualización: 10/12/2026, 12:27:29
 
-- LaLiga J8: 10 vídeos para 9 partidos (sobra alguno).
+Todo en orden: cada jornada terminada tiene todos sus vídeos.
