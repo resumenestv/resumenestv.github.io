@@ -67,7 +67,7 @@ export const LIGAS = [
     listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA EA SPORTS 2026\/27/i,
     zonas:{ champions:4, europa:6, descenso:3 } },
 
-  { id:"epl", pais:"en", nombre:"Premier League", color:"#7b3cff", handle:"@DAZNFutbol", futbolData:"PL",
+  { id:"epl", soloYouTube:true, pais:"en", nombre:"Premier League", color:"#7b3cff", handle:"@DAZNFutbol", futbolData:"PL",
     lista:"PLIjHqOv6WkkKvqweAMpQe2Xwb3nsbXz_o", subidas:300,       // "Highlights ▶︎ Premier League" de DAZN Fútbol
     filtro:/\|\s*Highlights Premier League\s*$/i,
     porCalendario:true, unoPorPartido:true, fijos:VIDEOS_PREMIER,
