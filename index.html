@@ -274,10 +274,8 @@ function renderHero(){
     <span class="tt">${f.home?`${esc(f.home)} <b>${f.score[0]}–${f.score[1]}</b> ${esc(f.away)}`:esc(f.title)}</span></button>`:"";
   // Última jornada, estilo marcador: partidos con resumen / partidos de la jornada
   const lr=LIGAS.map(l=>{const u=ultimaJornada(l.id);if(!u)return"";
-    const eq=new Set();videos.forEach(v=>{if(v.lg===l.id&&v.home){eq.add(v.home);eq.add(v.away)}});
-    const n=u.cnt[u.r],tot=Math.max(n,Math.floor(eq.size/2));
-    return `<button data-lg="${l.id}" data-r="${u.r}">${flag(l.id)}<b>${esc(l.nombre)} <small>· J${u.r}</small></b><span class="sc3">${n} / ${tot}</span><em>›</em></button>`}).join("");
-  $("#last").innerHTML=`<h2>Última jornada</h2><p class="sub2">Resúmenes disponibles de cada liga</p>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
+    return `<button data-lg="${l.id}" data-r="${u.r}">${flag(l.id)}<b>${esc(l.nombre)}</b><span class="sc3">Jornada ${u.r}</span><em>›</em></button>`}).join("");
+  $("#last").innerHTML=`<h2>Última jornada</h2><p class="sub2">Ve directo a la jornada más reciente de cada liga</p>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
   const hace=actualizado?Math.max(0,Math.round((Date.now()-new Date(actualizado))/6e4)):null;
   const txt=hace==null?"":hace<60?`hace ${hace} min`:hace<1440?`hace ${Math.round(hace/60)} h`:`hace ${Math.round(hace/1440)} días`;
   $("#facts").innerHTML=txt?`<span class="vivo"><i></i>Actualizado ${txt}</span>`:"";
