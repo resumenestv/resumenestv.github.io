@@ -1,6 +1,6 @@
 // ============================================================================
 //  ACTUALIZAR RESÚMENES TV
-//  Se ejecuta cada hora en GitHub Actions. Consulta YouTube y football-data.org
+//  Se ejecuta cada pocos minutos en GitHub Actions (pasada rápida) y cada 6 h a fondo. Consulta YouTube y football-data.org
 //  y escribe data/datos.json (lo que lee la web) y AVISOS.md (lo que hay que revisar).
 //  Variables de entorno: YOUTUBE_API_KEY (obligatoria), FOOTBALL_DATA_TOKEN (opcional).
 // ============================================================================
@@ -12,8 +12,14 @@ const SALIDA = new URL("data/datos.json", RAIZ);
 const AVISOS = new URL("AVISOS.md", RAIZ);
 const YT_KEY = process.env.YOUTUBE_API_KEY;
 const FD_TOKEN = process.env.FOOTBALL_DATA_TOKEN;
+const CACHE = new URL("data/cache.json", RAIZ);
 const avisos = [];
 let unidadesYouTube = 0;
+// Pasada RÁPIDA (cada pocos minutos): solo relee las listas de las jornadas más recientes y las subidas nuevas,
+// y reutiliza lo ya guardado en data/cache.json. Pasada COMPLETA (cada 6 h o con COMPLETA=1): lo relee todo.
+const HORAS_COMPLETA = 6;
+let cache = { canales: {}, listas: {}, items: {}, fichas: {}, completa: "" };
+let rapido = false;
 
 // ---------------------------------------------------------------- utilidades
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -47,12 +53,22 @@ async function paginas(ruta, params, max) {
   return todo;
 }
 async function fichas(ids) {   // título, miniatura, duración y si se puede incrustar (1 unidad cada 50)
-  const F = {};
-  for (let k = 0; k < ids.length; k += 50) {
-    const r = await youtube("videos", { part: "snippet,contentDetails,status", id: ids.slice(k, k + 50).join(",") });
-    for (const v of r.items || []) F[v.id] = v;
+  const F = {}, faltan = rapido ? ids.filter(id => !cache.fichas[id]) : ids;
+  if (rapido) for (const id of ids) if (cache.fichas[id]) F[id] = cache.fichas[id];
+  for (let k = 0; k < faltan.length; k += 50) {
+    const r = await youtube("videos", { part: "snippet,contentDetails,status", id: faltan.slice(k, k + 50).join(",") });
+    for (const v of r.items || []) F[v.id] = cache.fichas[v.id] =
+      { id: v.id, snippet: { title: v.snippet.title, publishedAt: v.snippet.publishedAt, thumbnails: { high: v.snippet.thumbnails?.high || v.snippet.thumbnails?.medium || v.snippet.thumbnails?.default } },
+        contentDetails: { duration: v.contentDetails?.duration }, status: { embeddable: v.status?.embeddable } };
   }
   return F;
+}
+const mini = i => ({ snippet: { title: i.snippet.title, publishedAt: i.snippet.publishedAt, resourceId: { videoId: i.snippet.resourceId.videoId } }, contentDetails: { videoPublishedAt: i.contentDetails?.videoPublishedAt } });
+async function itemsLista(id, max, paginasRapido) {   // en pasada rápida: solo las primeras páginas, unidas a lo guardado
+  if (!rapido || !cache.items[id]) return (cache.items[id] = (await paginas("playlistItems", { part: "snippet,contentDetails", playlistId: id }, max)).map(mini));
+  const nuevos = (await paginas("playlistItems", { part: "snippet,contentDetails", playlistId: id }, paginasRapido * 50)).map(mini);
+  const ids = new Set(nuevos.map(i => i.snippet.resourceId.videoId));
+  return (cache.items[id] = [...nuevos, ...cache.items[id].filter(i => !ids.has(i.snippet.resourceId.videoId))]);
 }
 
 // ---------------------------------------------------------- nombres de equipos
@@ -97,14 +113,16 @@ function unoPorPartido(items) {   // primero los fijados a mano, luego los más 
 
 // ------------------------------------------------------------------ una liga
 async function cargarLiga(l, calendario) {
-  const canal = (await youtube("channels", { part: "contentDetails", forHandle: l.handle })).items?.[0];
+  let canal = rapido && cache.canales[l.handle];
+  if (!canal) { const c = (await youtube("channels", { part: "contentDetails", forHandle: l.handle })).items?.[0];
+    canal = c && (cache.canales[l.handle] = { id: c.id, contentDetails: { relatedPlaylists: { uploads: c.contentDetails.relatedPlaylists.uploads } } }); }
   if (!canal) throw new Error("no encuentro el canal " + l.handle);
   const fecha = i => i.contentDetails?.videoPublishedAt || i.snippet.publishedAt || "";
   let crudos = [];   // { id, titulo, jornada, partido }
 
   if (l.lista) {
-    const [a, b] = await Promise.all([paginas("playlistItems", { part: "snippet,contentDetails", playlistId: l.lista }, 1500),
-                                      paginas("playlistItems", { part: "snippet,contentDetails", playlistId: canal.contentDetails.relatedPlaylists.uploads }, l.subidas || 0)]);
+    const [a, b] = await Promise.all([itemsLista(l.lista, 1500, 1),
+                                      itemsLista(canal.contentDetails.relatedPlaylists.uploads, l.subidas || 0, 1)]);
     for (const i of [...a, ...b]) {
       if (!l.filtro.test(i.snippet.title) || fecha(i) < TEMPORADA_DESDE) continue;
       const p = l.porCalendario ? jornadaPorCalendario(calendario || [], i.snippet.title) : null;
@@ -112,12 +130,18 @@ async function cargarLiga(l, calendario) {
       crudos.push({ id: i.snippet.resourceId.videoId, titulo: i.snippet.title, jornada: p?.jornada ?? null, partido: p ? p.jornada + ":" + p.local + "|" + p.visitante : null });
     }
   } else if (l.listas) {
-    const listas = await paginas("playlists", { part: "snippet", channelId: canal.id }, 1000);
+    let listas;
+    if (rapido && cache.listas[l.id]) {   // la primera página trae las listas recién creadas (p. ej. la de la jornada nueva)
+      const nuevas = (await paginas("playlists", { part: "snippet", channelId: canal.id }, 50)).map(p => ({ id: p.id, snippet: { title: p.snippet.title, publishedAt: p.snippet.publishedAt } }));
+      const ids = new Set(nuevas.map(p => p.id));
+      listas = cache.listas[l.id] = [...nuevas, ...cache.listas[l.id].filter(p => !ids.has(p.id))];
+    } else listas = cache.listas[l.id] = (await paginas("playlists", { part: "snippet", channelId: canal.id }, 1000)).map(p => ({ id: p.id, snippet: { title: p.snippet.title, publishedAt: p.snippet.publishedAt } }));
     const jornadas = listas.filter(p => !l.excluir?.test(p.snippet.title) && (!l.listasDesde || p.snippet.publishedAt >= l.listasDesde))
       .map(p => { const m = p.snippet.title.match(l.listas); return m && { id: p.id, jornada: +m[1] }; }).filter(Boolean);
     if (!jornadas.length) throw new Error("no encuentro listas con el nombre configurado");
+    const recientes = new Set([...new Set(jornadas.map(j => j.jornada))].sort((a, b) => b - a).slice(0, 2));   // las 2 últimas jornadas
     for (const j of jornadas) {
-      const items = await paginas("playlistItems", { part: "snippet,contentDetails", playlistId: j.id }, 100);
+      const items = rapido && cache.items[j.id] && !recientes.has(j.jornada) ? cache.items[j.id] : await itemsLista(j.id, 100, 2);
       for (const i of items) crudos.push({ id: i.snippet.resourceId.videoId, titulo: i.snippet.title, jornada: j.jornada });
     }
   }
@@ -204,6 +228,10 @@ async function main() {
   if (!YT_KEY) throw new Error("Falta YOUTUBE_API_KEY");
   let previo = {};
   try { previo = JSON.parse(await readFile(SALIDA, "utf8")); } catch {}
+  try { cache = { ...cache, ...JSON.parse(await readFile(CACHE, "utf8")) }; } catch {}
+  rapido = process.env.COMPLETA !== "1" && !!cache.completa && Date.now() - new Date(cache.completa) < HORAS_COMPLETA * 36e5;
+  if (!rapido) cache.fichas = {};   // en la completa se refresca todo (títulos, si se puede incrustar…)
+  console.log(rapido ? "Pasada rápida (jornadas recientes)" : "Pasada completa");
   const hoy = new Date();
   const fechaTxt = hoy.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
 
@@ -287,6 +315,8 @@ async function main() {
 
   const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais, soloYouTube }) => ({ id, nombre, color, pais, soloYouTube: !!soloYouTube })), videos, clasificaciones };
   await writeFile(SALIDA, JSON.stringify(datos));
+  if (!rapido) cache.completa = new Date().toISOString();
+  await writeFile(CACHE, JSON.stringify(cache));
   await writeFile(AVISOS, `# Avisos\n\nÚltima actualización: ${hoy.toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}\n\n` +
     (avisos.length ? avisos.map(a => "- " + a).join("\n") : "Todo en orden: cada jornada terminada tiene todos sus vídeos.") + "\n");
   // para el aviso por correo (GitHub Actions): lista de avisos, vacía si todo está en orden
