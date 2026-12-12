@@ -130,6 +130,10 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .goles .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
 .goles h2{margin:0;font-size:30px;line-height:1.05}.goles .hd span{color:var(--mute);font-size:14px}
 .gl5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ult5{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ult5 .v h3{font-size:14px}
+.ult5 .meta small{flex-wrap:wrap;gap:4px 8px}.ult5 .yt{margin-left:0}
+@media(max-width:1000px){.ult5{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.ult5>*{flex:0 0 min(78%,260px);scroll-snap-align:start}}
 @media(max-width:1000px){.gl5{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.gl5>*{flex:0 0 min(78%,260px);scroll-snap-align:start}}
 .gl{position:relative;border:0;padding:0;border-radius:14px;overflow:hidden;background:#0b2116;color:#fff;cursor:pointer;text-align:left;aspect-ratio:4/5;display:block}
 .gl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.42) saturate(1.1);transition:transform .25s}
@@ -219,7 +223,7 @@ const movil=()=>matchMedia("(max-width:1000px)").matches;
 function golesSemana(){
   const top=topSemana().slice(1,6);   // el nº 1 ya sale arriba como "Partido de la semana"
   if(top.length<3)return"";
-  return `<section class="goles"><div class="hd"><h2>Lluvia de goles</h2><span>Los siguientes partidos con más goles de la semana</span></div><div class="gl5">${top.map((v,i)=>{const n=v.score[0]+v.score[1];i++;
+  return `<section class="goles"><div class="hd"><h2>Lluvia de goles</h2><span>Los siguientes partidos con más goles de la última jornada</span></div><div class="gl5">${top.map((v,i)=>{const n=v.score[0]+v.score[1];i++;
     return `<button class="gl" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt="" loading="lazy"><span class="rk">${i+1}</span><span class="ng">${n} goles</span>
     <span class="in"><span class="sc2">${v.score[0]}–${v.score[1]}</span><span class="eq">${esc(v.home)} – ${esc(v.away)}</span><small>${flag(v.lg)}${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""}</small></span></button>`}).join("")}</div></section>`;
 }
@@ -259,9 +263,10 @@ function ultimaJornada(lg){   // la más alta con al menos 5 partidos (no la de 
   const rs=Object.keys(cnt).map(Number),llenas=rs.filter(x=>cnt[x]>=5);
   return rs.length?{r:Math.max(...(llenas.length?llenas:rs)),cnt}:null;
 }
-function topSemana(){
-  const desde=Date.now()-7*864e5;
-  return videos.filter(v=>v.score&&new Date(v.date)>=desde).sort((a,b)=>(b.score[0]+b.score[1])-(a.score[0]+a.score[1])||b.date.localeCompare(a.date));
+function topSemana(){   // partidos de los últimos 7 días + los de la última jornada de cada liga, por goles
+  const desde=Date.now()-7*864e5,ult={};LIGAS.forEach(l=>{ult[l.id]=ultimaJornada(l.id)?.r});
+  return videos.filter(v=>v.score&&(new Date(v.date)>=desde||(v.round&&v.round>=ult[v.lg])))
+    .sort((a,b)=>(b.score[0]+b.score[1])-(a.score[0]+a.score[1])||b.date.localeCompare(a.date));
 }
 function renderHero(){
   $("#hero").hidden=st.lg!=="all"||!!st.q.trim();
@@ -338,15 +343,19 @@ function render(){
   let lastWk="";
   const nota=notaYT();
   const back=byRound&&st.round!==null?`<button class="back" id="back">← Todas las jornadas</button>`:"";
-  const portada=st.lg==="all"&&!q&&st.round===null?tusEquiposPortada()+golesSemana():st.lg==="mis"?misBloque():"";
+  const enPortada=st.lg==="all"&&!q&&st.round===null;
+  if(enPortada)list=[...list].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);   // portada: solo los 5 últimos subidos
+  const portada=enPortada?tusEquiposPortada()+golesSemana():st.lg==="mis"?misBloque():"";
   $("#grid").innerHTML=err+nota+portada+(back||tblBtn()?`<div class="gbar">${back}${tblBtn(true)}</div>`:"")+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
     if(byRound){const kr="r"+v.round;if(kr!==lastWk){lastWk=kr;const n=list.filter(x=>x.round===v.round).length;head=`<div class="wk"><h2>Jornada ${v.round}</h2><span>${n} ${n===1?"partido":"partidos"}</span></div>`}}
+    else if(enPortada){if(!lastWk){lastWk="u";head=`<div class="wk"><h2>Últimos partidos</h2><span>Los 5 resúmenes subidos más recientes · para ver más, elige una liga arriba</span></div>`}}
     else if(k!==lastWk){lastWk=k;const[a,b]=weekLabel(m);head=`<div class="wk"><h2>${a}</h2><span>${b}</span></div>`}
     const out=isOut(v);return head+`<button class="v" data-id="${esc(v.id)}">
     <div class="th"><img src="${esc(v.thumb)}" alt="" loading="lazy"><div class="pl"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></span></div>${v.dur?`<span class="dur">${esc(v.dur)}</span>`:""}</div>
     <div class="meta"><h3>${esc(v.title)}</h3><small>${flag(v.lg)}${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""} · ${fD.format(new Date(v.date))}${out?'<span class="yt">Se ve en YouTube ↗</span>':""}</small></div></button>`}).join("")
     :(videos.length&&!(st.lg==="mis"&&!mis.size)?`<div class="msg">${st.lg==="mis"&&!q?"Todavía no hay resúmenes de tus equipos.":"No hay resúmenes que coincidan con la búsqueda."}</div>`:""));
-  $("#more").hidden=list.length<=st.shown;
+  if(enPortada){const g=$("#grid"),cards=[...g.querySelectorAll(":scope>.v[data-id]")];if(cards.length){const w=document.createElement("div");w.className="ult5";cards[0].before(w);cards.forEach(c=>w.append(c))}}
+  $("#more").hidden=enPortada||list.length<=st.shown;
 }
 function kill(){try{player&&player.destroy()}catch(e){}player=null}
 // Estadísticas (GoatCounter, sin cookies): qué ligas, jornadas y vídeos se miran
