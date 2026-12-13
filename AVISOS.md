@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 14/12/2026, 0:10:35
+Última actualización: 14/12/2026, 0:20:36
 
-- Bundesliga J13: 4 de 6 partidos con vídeo.
+Todo en orden: cada jornada terminada tiene todos sus vídeos.
