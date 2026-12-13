@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 13/12/2026, 16:30:51
+Última actualización: 13/12/2026, 16:40:35
 
 - Ligue 1 J14: 0 de 1 partidos con vídeo.
