@@ -1,6 +1,5 @@
 # Avisos
 
-Última actualización: 13/12/2026, 23:50:35
+Última actualización: 14/12/2026, 0:00:59
 
 - Bundesliga J13: 4 de 6 partidos con vídeo.
-- Ligue 1 J14: 0 de 6 partidos con vídeo.
