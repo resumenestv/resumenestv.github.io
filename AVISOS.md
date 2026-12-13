@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 13/12/2026, 2:01:08
+Última actualización: 13/12/2026, 2:10:37
 
-Todo en orden: cada jornada terminada tiene todos sus vídeos.
+- Ligue 1 J14: 0 de 1 partidos con vídeo.
