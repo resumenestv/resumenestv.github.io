@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 15/12/2026, 1:50:36
+Última actualización: 15/12/2026, 2:01:05
 
-- Serie A: no se pudo actualizar (YouTube 404: The playlist identified with the request's <code>playlistId</code> parameter cannot be found.). Se mantienen los vídeos anteriores.
+Todo en orden: cada jornada terminada tiene todos sus vídeos.
