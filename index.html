@@ -127,7 +127,7 @@ tr.z-ucl td:first-child{border-left-color:#1a8cff}tr.z-uel td:first-child{border
 small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-top:10px}.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .goles{grid-column:1/-1;margin-bottom:10px}
-.cal2{grid-column:1/-1;margin-bottom:10px}.cal2 .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}.cal2 h2{margin:0;font-size:30px;line-height:1.05}.cal2 .hd span{color:var(--mute);font-size:14px}
+.cal2{grid-column:1/-1;margin-bottom:10px}.v+.cal2{margin-top:22px}.cal2 .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}.cal2 h2{margin:0;font-size:30px;line-height:1.05}.cal2 .hd span{color:var(--mute);font-size:14px}
 .cchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding:2px}
 .cchip{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
 .cchip[aria-pressed=true]{background:#0e5a37;border-color:#0e5a37;color:#fff}
@@ -360,9 +360,9 @@ function render(){
   const q=norm(st.q.trim());
   const rs=st.lg==="all"?[]:[...new Set(videos.filter(v=>v.lg===st.lg&&v.round).map(v=>v.round))].sort((a,b)=>b-a);
   const rn=$("#rounds");rn.hidden=!rs.length;
-  rn.innerHTML=rs.length?[`<button data-r="" aria-pressed="${st.round===null}">Todas las jornadas</button>`,...rs.map(r=>`<button data-r="${r}" aria-pressed="${st.round===r}">J${r}</button>`)].join(""):"";
+  rn.innerHTML=rs.length?[...rs.map(r=>`<button data-r="${r}" aria-pressed="${st.round===r}">J${r}</button>`)].join(""):"";
   const byRound=rs.length>0;
-  let list=videos.filter(v=>(st.lg==="all"||v.lg===st.lg||(st.lg==="mis"&&esMio(v)))&&(st.round===null||v.round===st.round)&&(!q||norm(v.title).includes(q)));
+  let list=videos.filter(v=>(st.lg==="all"||v.lg===st.lg||(st.lg==="mis"&&esMio(v)))&&(q||st.round===null||v.round===st.round)&&(!q||norm(v.title).includes(q)));
   if(byRound)list=[...list].sort((a,b)=>(b.round-a.round)||b.date.localeCompare(a.date));
   const err=errors.length?`<div class="msg" style="grid-column:1/-1;padding:14px 18px">No se pudo cargar: ${errors.map(esc).join(" · ")}</div>`:"";
   if(byRound&&st.round===null&&!q){
@@ -374,12 +374,13 @@ function render(){
   }
   let lastWk="";
   const nota=notaYT();
-  const back=byRound&&st.round!==null?`<button class="back" id="back">← Todas las jornadas</button>`:"";
+  const back="";
+  const ult=byRound?ultimaJornada(st.lg)?.r:null;   // al entrar en una liga se abre su última jornada
   const enPortada=st.lg==="all"&&!q&&st.round===null;
   if(enPortada)list=[...list].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);   // portada: solo los 5 últimos subidos
   const portada=enPortada?tusEquiposPortada()+golesSemana()+calendarioPortada():st.lg==="mis"?misBloque()+calendarioMis():"";
   $("#grid").innerHTML=err+nota+portada+(back||tblBtn()?`<div class="gbar">${back}${tblBtn(true)}</div>`:"")+(list.length?list.slice(0,st.shown).map(v=>{const m=monday(v.date),k=m.toDateString();let head="";
-    if(byRound){const kr="r"+v.round;if(kr!==lastWk){lastWk=kr;const n=list.filter(x=>x.round===v.round).length;head=`<div class="wk"><h2>Jornada ${v.round}</h2><span>${n} ${n===1?"partido":"partidos"}</span></div>`}}
+    if(byRound){const kr="r"+v.round;if(kr!==lastWk){lastWk=kr;const n=list.filter(x=>x.round===v.round).length;head=`<div class="wk"><h2>${v.round===ult&&!q?"Última jornada · ":""}Jornada ${v.round}</h2><span>${n} ${n===1?"partido":"partidos"}</span></div>`}}
     else if(enPortada){if(!lastWk){lastWk="u";head=`<div class="wk"><h2>Últimos partidos</h2><span>Los 5 resúmenes subidos más recientes · para ver más, elige una liga arriba</span></div>`}}
     else if(k!==lastWk){lastWk=k;const[a,b]=weekLabel(m);head=`<div class="wk"><h2>${a}</h2><span>${b}</span></div>`}
     const out=isOut(v);return head+`<button class="v" data-id="${esc(v.id)}">
@@ -387,6 +388,7 @@ function render(){
     <div class="meta"><h3>${esc(v.title)}</h3><small>${flag(v.lg)}${esc(LG[v.lg].nombre)}${v.round?" · J"+v.round:""} · ${fD.format(new Date(v.date))}${out?'<span class="yt">Se ve en YouTube ↗</span>':""}</small></div></button>`}).join("")
     :(videos.length&&!(st.lg==="mis"&&!mis.size)?`<div class="msg">${st.lg==="mis"&&!q?"Todavía no hay resúmenes de tus equipos.":"No hay resúmenes que coincidan con la búsqueda."}</div>`:""));
   if(enPortada){const g=$("#grid"),cards=[...g.querySelectorAll(":scope>.v[data-id]")];if(cards.length){const w=document.createElement("div");w.className="ult5";cards[0].before(w);cards.forEach(c=>w.append(c))}}
+  if(byRound&&!q&&st.round===ult)$("#grid").insertAdjacentHTML("beforeend",calendarioLiga(st.lg));   // y debajo, sus próximos partidos
   $("#more").hidden=enPortada||list.length<=st.shown;
 }
 function kill(){try{player&&player.destroy()}catch(e){}player=null}
@@ -407,13 +409,13 @@ async function play(v){
 function close(){kill();$("#frame").innerHTML="";$("#dlg").close()}
 
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.lg=st.lg===b.dataset.lg?"all":b.dataset.lg;st.shown=24;gc("liga/"+st.lg,"Liga: "+(LG[st.lg]?.nombre||"Todas"));
-  st.round=null;render()});
+  st.round=LG[st.lg]?ultimaJornada(st.lg)?.r??null:null;st.shown=50;render()});
 $("#feat").addEventListener("click",e=>{const b=e.target.closest(".feat");if(!b)return;gc("partido-semana/"+b.dataset.id,"Partido de la semana");play(videos.find(v=>v.id===b.dataset.id))});
 $("#last").addEventListener("click",e=>{const b=e.target.closest("button[data-lg]");if(!b)return;gc("ultima-jornada/"+b.dataset.lg,"Última jornada: "+jn(b.dataset.lg,b.dataset.r));st.lg=b.dataset.lg;st.round=b.dataset.r?+b.dataset.r:null;st.shown=50;st.q="";$("#q").value="";render();
   window.scrollTo({top:$(".navbar").offsetTop,behavior:"smooth"})});
 $("#home").addEventListener("click",e=>{e.preventDefault();st.lg="all";st.round=null;st.q="";$("#q").value="";render();window.scrollTo({top:0,behavior:"smooth"})});
 $("#brandName").textContent=MARCA.nombre;$("#lema").textContent=MARCA.lema;document.title=MARCA.nombre+" · "+MARCA.lema;
-$("#rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.r)gc("jornada/"+st.lg+"/"+b.dataset.r,jn(st.lg,b.dataset.r));st.round=b.dataset.r?+b.dataset.r:null;st.shown=b.dataset.r?50:24;render()});
+$("#rounds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.r)gc("jornada/"+st.lg+"/"+b.dataset.r,jn(st.lg,b.dataset.r));st.round=+b.dataset.r;st.shown=50;render()});
 $("#q").addEventListener("input",e=>{st.q=e.target.value;st.shown=24;render()});
 $("#more").addEventListener("click",()=>{st.shown+=24;render()});
 $("#pkB").addEventListener("click",e=>{const b=e.target.closest(".tm");if(!b)return;const k=b.dataset.k;
