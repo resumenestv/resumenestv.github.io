@@ -218,7 +218,7 @@ async function datosFutbol(l) {
   const total = (tabla.standings || []).find(s => s.type === "TOTAL")?.table || [];
   const filas = total.map(f => [f.team.shortName || f.team.name, f.playedGames, f.won, f.draw, f.lost, f.points]);
   const calendario = (partidos.matches || []).map(m => ({ jornada: m.matchday, local: m.homeTeam.name || m.homeTeam.shortName, visitante: m.awayTeam.name || m.awayTeam.shortName,
-    terminado: ["FINISHED", "AWARDED"].includes(m.status), hora: m.utcDate,
+    terminado: ["FINISHED", "AWARDED"].includes(m.status), hora: m.utcDate, estado: m.status,
     eqL: m.homeTeam, eqV: m.awayTeam, goles: [m.score?.fullTime?.home, m.score?.fullTime?.away] }));
   return { filas, calendario };
 }
@@ -296,6 +296,19 @@ async function main() {
       : previo.clasificaciones?.[l.id] || (CLASIFICACION_RESPALDO[l.id] && { fecha: CLASIFICACION_RESPALDO.fecha, zonas: l.zonas, filas: CLASIFICACION_RESPALDO[l.id] });
   }
 
+  // 3b) calendario: próximos partidos de cada liga (los 10 días siguientes; los que están en juego también)
+  const proximos = {};
+  for (const l of LIGAS) {
+    const cal = futbol[l.id]?.calendario;
+    if (!cal) { if (previo.proximos?.[l.id]) proximos[l.id] = previo.proximos[l.id].filter(p => new Date(p.hora) > hoy - 3 * 36e5); continue; }
+    const nom = x => NOMBRES?.[l.id]?.[x] || x;
+    proximos[l.id] = cal.filter(p => !p.terminado && p.hora && !["POSTPONED", "CANCELLED", "SUSPENDED"].includes(p.estado)
+        && new Date(p.hora) > hoy - 3 * 36e5 && new Date(p.hora) < +hoy + 10 * 864e5)
+      .sort((a, b) => a.hora.localeCompare(b.hora))
+      .map(p => ({ j: p.jornada, hora: p.hora, local: nom(p.eqL.shortName || p.eqL.name), visitante: nom(p.eqV.shortName || p.eqV.name),
+        ...(["IN_PLAY", "PAUSED"].includes(p.estado) ? { vivo: true } : {}) }));
+  }
+
   // 4) cruce: partidos terminados (hace más de 24 h) frente a vídeos encontrados
   for (const l of LIGAS) {
     const cal = futbol[l.id]?.calendario; if (!cal) continue;
@@ -313,7 +326,7 @@ async function main() {
     }
   }
 
-  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais, soloYouTube }) => ({ id, nombre, color, pais, soloYouTube: !!soloYouTube })), videos, clasificaciones };
+  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais, soloYouTube }) => ({ id, nombre, color, pais, soloYouTube: !!soloYouTube })), videos, clasificaciones, proximos };
   await writeFile(SALIDA, JSON.stringify(datos));
   if (!rapido) cache.completa = new Date().toISOString();
   await writeFile(CACHE, JSON.stringify(cache));

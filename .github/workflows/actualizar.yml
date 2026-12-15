@@ -79,6 +79,10 @@ jobs:
             git diff --cached --quiet || (git commit -q -m "Actualizar resúmenes" && git pull -q --rebase && git push -q)
           fi
 
+      - name: Crear las páginas de cada partido, jornada, liga y equipo (para Google)
+        if: steps.guardar.outputs.cambios == '1'
+        run: node scripts/paginas.mjs
+
       - if: steps.guardar.outputs.cambios == '1'
         uses: actions/configure-pages@v5
 
