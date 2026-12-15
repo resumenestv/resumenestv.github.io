@@ -1,5 +1,5 @@
 # Consulta YouTube y football-data.org, guarda los datos y publica la web en GitHub Pages (solo si algo cambió).
-# Lo lanza cada 15 minutos un aviso externo (cron-job.org → workflow_dispatch), porque el reloj propio de GitHub
+# Lo lanza cada 10 minutos un aviso externo (cron-job.org → workflow_dispatch), porque el reloj propio de GitHub
 # ("schedule") se retrasa o se salta ejecuciones; el de GitHub queda como respaldo.
 # También se ejecuta al cambiar cualquier archivo y se puede lanzar a mano desde la pestaña "Actions".
 name: Actualizar y publicar
@@ -11,6 +11,11 @@ on:
     branches: [main]
     paths-ignore: ["data/**", "AVISOS.md"]
   workflow_dispatch:
+    inputs:
+      completa:
+        description: "Pasada completa (relee todo)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,6 +48,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
           AVISOS_TXT: ${{ runner.temp }}/avisos.txt
+          COMPLETA: ${{ inputs.completa && '1' || '' }}
 
       # Si falta o sobra algún partido, abre (o actualiza) un aviso en "Issues": GitHub lo manda por correo.
       # Solo escribe cuando los avisos cambian, y cierra el aviso cuando todo vuelve a estar en orden.
@@ -76,7 +82,7 @@ jobs:
           [ "${{ github.event_name }}" = "push" ] && web=1
           [ "$(date -u +%M)" -lt 15 ] && web=1   # sin novedades, se guarda y publica igualmente una vez por hora
           echo "cambios=$web" >> "$GITHUB_OUTPUT"
-          git add data/datos.json data/cache.json AVISOS.md
+          git add data/datos.json data/cache.json data/equipos.json AVISOS.md
           if [ "$web" = 1 ]; then
             git diff --cached --quiet || (git commit -q -m "Actualizar resúmenes" && git pull -q --rebase -X theirs && git push -q)
           fi

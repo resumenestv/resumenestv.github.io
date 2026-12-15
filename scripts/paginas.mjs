@@ -13,6 +13,7 @@ import { MARCA, SITIO, TEMPORADA_DESDE } from "./ajustes.mjs";
 
 const RAIZ = new URL("../", import.meta.url);
 const d = JSON.parse(await readFile(new URL("data/datos.json", RAIZ), "utf8"));
+let FE = {}; try { FE = JSON.parse(await readFile(new URL("data/equipos.json", RAIZ), "utf8")); } catch {}
 const BASE = SITIO.replace(/\/$/, "");
 const T0 = new Date(TEMPORADA_DESDE).getFullYear(), TEMPORADA = `${T0}/${String(T0 + 1).slice(2)}`;
 const LG = Object.fromEntries(d.ligas.map(l => [l.id, l]));
@@ -81,6 +82,10 @@ table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);
 th{font-size:13px;color:var(--mute);font-weight:600}tr.yo td{background:light-dark(#fbffd9,#203a12);font-weight:700}td a{color:var(--ink)}
 .cal{display:grid;gap:6px}.cal div{display:grid;grid-template-columns:120px 1fr;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}.cal small{color:var(--mute)}.cal span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.esc{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:8px}.cal .esc{margin:0}
 .dos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}@media(max-width:850px){.dos{grid-template-columns:1fr}}
+.ficha{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:0}.ficha div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}.ficha dt{font-size:13px;color:var(--mute)}.ficha dd{margin:0;font-weight:600}
+table.gol th:first-child,table.gol td:first-child{text-align:left}table.gol th:nth-child(2),table.gol td:nth-child(2){text-align:center}
+.plantilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.plantilla>div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+.plantilla h3{font-size:20px;margin-bottom:6px}.plantilla ul{margin:0;padding:0;list-style:none}.plantilla li{padding:4px 0;border-top:1px solid var(--line)}.plantilla li:first-child{border-top:0}.plantilla small{color:var(--mute)}
 footer{max-width:1100px;margin:0 auto;padding:24px max(5vw,16px) 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}`;
 
 function pagina({ ruta, titulo, descripcion, imagen, ld = [], liga, cuerpo }) {
@@ -112,6 +117,18 @@ const tablaHTML = (lg, resaltar) => { const c = d.clasificaciones?.[lg]; if (!c?
   return `<table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Pts</th></tr></thead><tbody>${c.filas.map((f, i) =>
     `<tr${f[0] === resaltar ? ' class="yo"' : ""}><td>${i + 1}</td><td>${escudo(lg, f[0])}<a href="${urlEquipo(f[0])}">${esc(f[0])}</a></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td><b>${f[5]}</b></td></tr>`).join("")}</tbody></table>`; };
 const calHTML = (ps, lg) => `<div class="cal">${ps.map(p => `<div><small>${p.vivo ? "<b>En juego</b>" : `${fechaCorta(p.hora)} · ${hora(p.hora)}`}</small><span>${escudo(lg, p.local)}${esc(p.local)} – ${esc(p.visitante)}${escudo(lg, p.visitante)}</span></div>`).join("")}</div>`;
+
+// ficha del club: datos, goleadores y plantilla (football-data, plan gratuito)
+function fichaEquipo(e) {
+  const f = FE[e.lg]?.[e.nombre]; if (!f) return "";
+  const datos = [f.entrenador && ["Entrenador", f.entrenador], f.estadio && ["Estadio", f.estadio], f.fundado && ["Fundación", f.fundado]].filter(Boolean);
+  const gol = (f.goleadores || []).filter(g => g.g > 0).sort((a, b) => b.g - a.g || b.a - a.a).slice(0, 8);
+  const grupos = ["Porteros", "Defensas", "Centrocampistas", "Delanteros", "Otros"].map(g => [g, (f.plantilla || []).filter(j => j.g === g)]).filter(([, js]) => js.length);
+  return `${datos.length ? `<section><h2>El club</h2><dl class="ficha">${datos.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>` : ""}
+${gol.length ? `<section><h2>Goleadores</h2><table class="gol"><thead><tr><th>Jugador</th><th>Goles</th><th>Asist.</th><th>Penaltis</th><th>PJ</th></tr></thead><tbody>${gol.map(g =>
+    `<tr><td>${esc(g.n)}</td><td><b>${g.g}</b></td><td>${g.a}</td><td>${g.p}</td><td>${g.pj ?? "–"}</td></tr>`).join("")}</tbody></table></section>` : ""}
+${grupos.length ? `<section><h2>Plantilla</h2><div class="plantilla">${grupos.map(([g, js]) => `<div><h3>${g}</h3><ul>${js.map(j => `<li>${esc(j.n)}${j.e ? ` <small>${j.e} años</small>` : ""}</li>`).join("")}</ul></div>`).join("")}</div></section>` : ""}`;
+}
 
 // ------------------------------------------------------------- generar
 const salida = [];   // [ruta, html, fecha]
@@ -181,6 +198,7 @@ for (const e of equipos) {
 <div><h1>${d.escudos?.[e.lg]?.[e.nombre] ? `<img src="${esc(d.escudos[e.lg][e.nombre])}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;vertical-align:-8px;margin-right:12px">` : ""}Resúmenes del ${esc(e.nombre)}</h1><p class="sub">${flag(e.lg)} ${esc(l.nombre)} ${TEMPORADA} · ${e.pos}º con ${e.fila[5]} puntos (${e.fila[2]} G, ${e.fila[3]} E, ${e.fila[4]} P)</p></div>
 ${prox.length ? `<section><h2>Próximo partido</h2>${calHTML(prox.slice(0, 2), e.lg)}</section>` : ""}
 <section><h2>Todos sus partidos</h2><div class="lista">${vs.map(v => tarjeta(v)).join("")}</div></section>
+${fichaEquipo(e)}
 <section><h2>Clasificación</h2>${tablaHTML(e.lg, e.nombre)}</section>` }), vs[0].date]);
 }
 
