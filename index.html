@@ -171,7 +171,7 @@ footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:ce
 </style>
 </head>
 <body>
-<div class="strip"><div class="in"><span id="lema">Todos los resúmenes oficiales, a un clic</span><span id="facts"></span></div></div>
+<div class="strip"><div class="in"><span id="lema">Todos los resúmenes oficiales, a un clic</span></div></div>
 <nav class="navbar" aria-label="Ligas y jornadas"><div class="in">
   <div class="navrow">
     <a class="brand" href="#" id="home"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#e4ff3c"/><path d="M14 10.5v15l12.5-7.5z" fill="#0b2116"/></svg><span id="brandName">Resúmenes TV</span></a>
@@ -281,9 +281,6 @@ function renderHero(){
   const lr=LIGAS.map(l=>{const u=ultimaJornada(l.id);if(!u)return"";
     return `<button data-lg="${l.id}" data-r="${u.r}">${flag(l.id)}<b>${esc(l.nombre)}</b><span class="sc3">Jornada ${u.r}</span><em>›</em></button>`}).join("");
   $("#last").innerHTML=`<h2>Última jornada</h2><p class="sub2">Ve directo a la jornada más reciente de cada liga</p>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
-  const hace=actualizado?Math.max(0,Math.round((Date.now()-new Date(actualizado))/6e4)):null;
-  const txt=hace==null?"":hace<60?`hace ${hace} min`:hace<1440?`hace ${Math.round(hace/60)} h`:`hace ${Math.round(hace/1440)} días`;
-  $("#facts").innerHTML=txt?`<span class="vivo"><i></i>Actualizado ${txt}</span>`:"";
 }
 const PAIS={laliga:"es",epl:"en",seriea:"it",bund:"de",l1:"fr"};
 const BANDERA={
