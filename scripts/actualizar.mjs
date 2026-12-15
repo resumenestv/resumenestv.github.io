@@ -220,7 +220,10 @@ async function datosFutbol(l) {
   const calendario = (partidos.matches || []).map(m => ({ jornada: m.matchday, local: m.homeTeam.name || m.homeTeam.shortName, visitante: m.awayTeam.name || m.awayTeam.shortName,
     terminado: ["FINISHED", "AWARDED"].includes(m.status), hora: m.utcDate, estado: m.status,
     eqL: m.homeTeam, eqV: m.awayTeam, goles: [m.score?.fullTime?.home, m.score?.fullTime?.away] }));
-  return { filas, calendario };
+  const escudos = {};   // escudo de cada equipo (lo da football-data)
+  for (const m of [...total.map(f => f.team), ...(partidos.matches || []).flatMap(m => [m.homeTeam, m.awayTeam])])
+    if (m?.crest) escudos[m.shortName || m.name] = m.crest;
+  return { filas, calendario, escudos };
 }
 
 // ------------------------------------------------------------- principal
@@ -302,11 +305,20 @@ async function main() {
     const cal = futbol[l.id]?.calendario;
     if (!cal) { if (previo.proximos?.[l.id]) proximos[l.id] = previo.proximos[l.id].filter(p => new Date(p.hora) > hoy - 3 * 36e5); continue; }
     const nom = x => NOMBRES?.[l.id]?.[x] || x;
-    proximos[l.id] = cal.filter(p => !p.terminado && p.hora && !["POSTPONED", "CANCELLED", "SUSPENDED"].includes(p.estado)
-        && new Date(p.hora) > hoy - 3 * 36e5 && new Date(p.hora) < +hoy + 10 * 864e5)
-      .sort((a, b) => a.hora.localeCompare(b.hora))
+    // los 10 días siguientes al primer partido pendiente (así, en un parón, se ve cuándo vuelve la liga)
+    const pend = cal.filter(p => !p.terminado && p.hora && !["POSTPONED", "CANCELLED", "SUSPENDED"].includes(p.estado) && new Date(p.hora) > hoy - 3 * 36e5)
+      .sort((a, b) => a.hora.localeCompare(b.hora));
+    const hasta = pend.length ? new Date(pend[0].hora).getTime() + 10 * 864e5 : 0;
+    proximos[l.id] = pend.filter(p => new Date(p.hora) < hasta)
       .map(p => ({ j: p.jornada, hora: p.hora, local: nom(p.eqL.shortName || p.eqL.name), visitante: nom(p.eqV.shortName || p.eqV.name),
         ...(["IN_PLAY", "PAUSED"].includes(p.estado) ? { vivo: true } : {}) }));
+  }
+
+  // 3c) escudos, con el mismo nombre que se muestra en la web
+  const escudos = {};
+  for (const l of LIGAS) {
+    const e = futbol[l.id]?.escudos;
+    escudos[l.id] = e ? Object.fromEntries(Object.entries(e).map(([n, u]) => [NOMBRES?.[l.id]?.[n] || n, u])) : previo.escudos?.[l.id] || {};
   }
 
   // 4) cruce: partidos terminados (hace más de 24 h) frente a vídeos encontrados
@@ -326,7 +338,7 @@ async function main() {
     }
   }
 
-  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais, soloYouTube }) => ({ id, nombre, color, pais, soloYouTube: !!soloYouTube })), videos, clasificaciones, proximos };
+  const datos = { actualizado: hoy.toISOString(), ligas: LIGAS.map(({ id, nombre, color, pais, soloYouTube }) => ({ id, nombre, color, pais, soloYouTube: !!soloYouTube })), videos, clasificaciones, proximos, escudos };
   await writeFile(SALIDA, JSON.stringify(datos));
   if (!rapido) cache.completa = new Date().toISOString();
   await writeFile(CACHE, JSON.stringify(cache));

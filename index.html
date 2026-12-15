@@ -137,6 +137,7 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .cf{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.cdia h3+.cf{border-top:0}
 .cf time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}.cf span{display:flex;align-items:center;gap:7px}.cf.mio span{font-weight:700}.cf .star{width:15px;height:15px;color:#f0b400}
 .vivo2{color:var(--hot);font-size:13px}
+.esc{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:8px;flex:none}.cf .esc{margin:0}
 .goles .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
 .goles h2{margin:0;font-size:30px;line-height:1.05}.goles .hd span{color:var(--mute);font-size:14px}
 .gl5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
@@ -228,7 +229,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const fD=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"short"});
-let LIGAS=[],LG={},CLAS={},PROX={},calLg=null,actualizado=null;
+let LIGAS=[],LG={},CLAS={},PROX={},ESC={},calLg=null,actualizado=null;
 let st={lg:"all",q:"",shown:24,round:null,tbl:false};
 const movil=()=>matchMedia("(max-width:1000px)").matches;
 function golesSemana(){
@@ -245,6 +246,7 @@ function tblBtn(inline){   // en móvil, acceso rápido a la clasificación que 
   const b=st.lg!=="all"&&CLAS[st.lg]?.filas?.length&&movil()?`<button class="back" id="toTbl">Ver clasificación ↓</button>`:"";
   return inline||!b?b:`<div class="gbar">${b}</div>`;
 }
+const escudo=(lg,t)=>ESC[lg]?.[t]?`<img class="esc" src="${esc(ESC[lg][t])}" alt="" loading="lazy" width="20" height="20">`:"";
 function tableHTML(lg){
   const t=CLAS[lg];if(!t||!t.filas?.length)return"";
   if(movil()&&!st.tbl)return `<button class="tblopen" id="tblOpen"><b>Clasificación</b><span>Ver tabla ▾</span></button>`;
@@ -252,7 +254,7 @@ function tableHTML(lg){
   const cls=i=>i<z.champions?"z-ucl":i<(z.europa||0)?"z-uel":i>=n-z.descenso?"z-des":z.promocion&&i===z.promocion-1?"z-pro":"";
   return (movil()?`<button class="tblopen" id="tblClose"><b>Clasificación</b><span>Ocultar ▴</span></button>`:`<h2>Clasificación</h2>`)+`<div class="sub">${esc(LG[lg].nombre)} · a ${esc(t.fecha)}</div>
   <table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Pts</th></tr></thead><tbody>
-  ${t.filas.map((f,i)=>`<tr class="${cls(i)}"><td>${i+1}</td><td>${esc(f[0])}</td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td>${f[5]}</td></tr>`).join("")}</tbody></table>
+  ${t.filas.map((f,i)=>`<tr class="${cls(i)}"><td>${i+1}</td><td>${escudo(lg,f[0])}${esc(f[0])}</td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td>${f[5]}</td></tr>`).join("")}</tbody></table>
   <div class="leg"><span style="--c:#1a8cff">Champions</span><span style="--c:#ff9f1a">Europa League</span>${z.promocion?'<span style="--c:#ffd400">Promoción</span>':""}<span style="--c:var(--hot)">Descenso</span></div>`;
 }
 let videos=[],errors=[],player=null;
@@ -324,7 +326,7 @@ const fHora=new Intl.DateTimeFormat("es-ES",{hour:"2-digit",minute:"2-digit",tim
 function calDias(ps,conBandera){
   const dias=[];for(const p of ps){const d=fDia.format(new Date(p.hora));let g=dias.find(x=>x.d===d);if(!g)dias.push(g={d,ps:[]});g.ps.push(p)}
   return `<div class="cdias">${dias.map(g=>`<div class="cdia"><h3>${esc(g.d)}</h3>${g.ps.map(p=>{const mio=mis.has(p.lg+"|"+p.local)||mis.has(p.lg+"|"+p.visitante);
-    return `<div class="cf${mio?" mio":""}"><time>${p.vivo?'<b class="vivo2">En juego</b>':fHora.format(new Date(p.hora))}</time><span>${conBandera?flag(p.lg):""}${esc(p.local)} – ${esc(p.visitante)}${mio?STAR:""}</span></div>`}).join("")}</div>`).join("")}</div>`;
+    return `<div class="cf${mio?" mio":""}"><time>${p.vivo?'<b class="vivo2">En juego</b>':fHora.format(new Date(p.hora))}</time><span>${conBandera?flag(p.lg):""}${escudo(p.lg,p.local)}${esc(p.local)} – ${esc(p.visitante)}${escudo(p.lg,p.visitante)}${mio?STAR:""}</span></div>`}).join("")}</div>`).join("")}</div>`;
 }
 const proxDe=lg=>(PROX[lg]||[]).map(p=>({...p,lg}));
 function calendarioPortada(){
@@ -439,7 +441,7 @@ $("#dlg").addEventListener("click",e=>{if(e.target===$("#dlg"))close()});
     const r=await fetch("data/datos.json?v="+Math.floor(Date.now()/3e5),{cache:"no-store"});
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
-    LIGAS=d.ligas||[];LG=Object.fromEntries(LIGAS.map(l=>[l.id,l]));CLAS=d.clasificaciones||{};PROX=d.proximos||{};actualizado=d.actualizado;
+    LIGAS=d.ligas||[];LG=Object.fromEntries(LIGAS.map(l=>[l.id,l]));CLAS=d.clasificaciones||{};PROX=d.proximos||{};ESC=d.escudos||{};actualizado=d.actualizado;
     videos=(d.videos||[]).sort((a,b)=>b.date.localeCompare(a.date));
     if(!videos.length)errors.push("todavía no hay datos: la primera actualización tarda unos minutos");
   }catch(e){errors.push("no se pudieron leer los datos ("+e.message+")")}

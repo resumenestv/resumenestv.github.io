@@ -30,6 +30,7 @@ const BANDERA = {
   it: '<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#009246"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
   de: '<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.34" fill="#dd0000"/><rect width="30" height="6.67" fill="#000"/>',
   fr: '<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#002654"/><rect x="20" width="10" height="20" fill="#ce1126"/>' };
+const escudo = (lg, t) => d.escudos?.[lg]?.[t] ? `<img class="esc" src="${esc(d.escudos[lg][t])}" alt="" loading="lazy" width="20" height="20">` : "";
 const flag = lg => BANDERA[LG[lg]?.pais] ? `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${BANDERA[LG[lg].pais]}</svg>` : "";
 
 // ------------------------------------------------------------- direcciones
@@ -78,7 +79,7 @@ h1{font-size:clamp(34px,5vw,56px);text-wrap:balance}h1 b{color:var(--hot)}h2{fon
 .jornadas{display:flex;flex-wrap:wrap;gap:8px}.jornadas a{min-width:56px;text-align:center;padding:9px 12px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
 table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border-radius:14px;overflow:hidden}th,td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line)}th:nth-child(2),td:nth-child(2){text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:600}tr.yo td{background:light-dark(#fbffd9,#203a12);font-weight:700}td a{color:var(--ink)}
-.cal{display:grid;gap:6px}.cal div{display:grid;grid-template-columns:120px 1fr;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}.cal small{color:var(--mute)}
+.cal{display:grid;gap:6px}.cal div{display:grid;grid-template-columns:120px 1fr;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}.cal small{color:var(--mute)}.cal span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.esc{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:8px}.cal .esc{margin:0}
 .dos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}@media(max-width:850px){.dos{grid-template-columns:1fr}}
 footer{max-width:1100px;margin:0 auto;padding:24px max(5vw,16px) 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}`;
 
@@ -109,8 +110,8 @@ const ldMigas = items => ({ "@context": "https://schema.org", "@type": "Breadcru
 const tarjeta = (v, extra = "") => `<a class="p" href="${v.url}"><img src="${esc(v.thumb)}" alt="" loading="lazy"><span><b>${esc(nombrePartido(v))}</b><small>${extra || `${flag(v.lg)} ${esc(LG[v.lg].nombre)}${v.round ? " · J" + v.round : ""} · ${fechaCorta(v.date)}`}</small></span></a>`;
 const tablaHTML = (lg, resaltar) => { const c = d.clasificaciones?.[lg]; if (!c?.filas?.length) return "";
   return `<table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Pts</th></tr></thead><tbody>${c.filas.map((f, i) =>
-    `<tr${f[0] === resaltar ? ' class="yo"' : ""}><td>${i + 1}</td><td><a href="${urlEquipo(f[0])}">${esc(f[0])}</a></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td><b>${f[5]}</b></td></tr>`).join("")}</tbody></table>`; };
-const calHTML = ps => `<div class="cal">${ps.map(p => `<div><small>${p.vivo ? "<b>En juego</b>" : `${fechaCorta(p.hora)} · ${hora(p.hora)}`}</small><span>${esc(p.local)} – ${esc(p.visitante)}</span></div>`).join("")}</div>`;
+    `<tr${f[0] === resaltar ? ' class="yo"' : ""}><td>${i + 1}</td><td>${escudo(lg, f[0])}<a href="${urlEquipo(f[0])}">${esc(f[0])}</a></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td><b>${f[5]}</b></td></tr>`).join("")}</tbody></table>`; };
+const calHTML = (ps, lg) => `<div class="cal">${ps.map(p => `<div><small>${p.vivo ? "<b>En juego</b>" : `${fechaCorta(p.hora)} · ${hora(p.hora)}`}</small><span>${escudo(lg, p.local)}${esc(p.local)} – ${esc(p.visitante)}${escudo(lg, p.visitante)}</span></div>`).join("")}</div>`;
 
 // ------------------------------------------------------------- generar
 const salida = [];   // [ruta, html, fecha]
@@ -165,7 +166,7 @@ for (const l of d.ligas) {
 <div><h1>${flag(l.id)} Resúmenes de ${esc(l.nombre)} ${TEMPORADA}</h1><p class="sub">Elige una jornada para ver los resúmenes oficiales de todos sus partidos.</p></div>
 <section><h2>Jornadas</h2><div class="jornadas">${rs.map(n => `<a href="${urlJornada(l.id, n)}">J${n}</a>`).join("")}</div></section>
 <div class="dos"><section><h2>Clasificación</h2>${tablaHTML(l.id)}</section>
-${prox.length ? `<section><h2>Próximos partidos</h2>${calHTML(prox.slice(0, 12))}</section>` : ""}</div>` }), d.actualizado]);
+${prox.length ? `<section><h2>Próximos partidos</h2>${calHTML(prox.slice(0, 12), l.id)}</section>` : ""}</div>` }), d.actualizado]);
 }
 
 // equipos
@@ -177,8 +178,8 @@ for (const e of equipos) {
   salida.push([ruta, pagina({ ruta, liga: e.lg, titulo: `Resúmenes del ${e.nombre} ${TEMPORADA}: todos sus partidos | ${MARCA.nombre}`,
     descripcion: `Todos los resúmenes y goles del ${e.nombre} en ${l.nombre} ${TEMPORADA}. Va ${e.pos}º con ${e.fila[5]} puntos.`,
     imagen: vs[0].thumb, ld: [ldMigas(items)], cuerpo: `${migas(items)}
-<div><h1>Resúmenes del ${esc(e.nombre)}</h1><p class="sub">${flag(e.lg)} ${esc(l.nombre)} ${TEMPORADA} · ${e.pos}º con ${e.fila[5]} puntos (${e.fila[2]} G, ${e.fila[3]} E, ${e.fila[4]} P)</p></div>
-${prox.length ? `<section><h2>Próximo partido</h2>${calHTML(prox.slice(0, 2))}</section>` : ""}
+<div><h1>${d.escudos?.[e.lg]?.[e.nombre] ? `<img src="${esc(d.escudos[e.lg][e.nombre])}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;vertical-align:-8px;margin-right:12px">` : ""}Resúmenes del ${esc(e.nombre)}</h1><p class="sub">${flag(e.lg)} ${esc(l.nombre)} ${TEMPORADA} · ${e.pos}º con ${e.fila[5]} puntos (${e.fila[2]} G, ${e.fila[3]} E, ${e.fila[4]} P)</p></div>
+${prox.length ? `<section><h2>Próximo partido</h2>${calHTML(prox.slice(0, 2), e.lg)}</section>` : ""}
 <section><h2>Todos sus partidos</h2><div class="lista">${vs.map(v => tarjeta(v)).join("")}</div></section>
 <section><h2>Clasificación</h2>${tablaHTML(e.lg, e.nombre)}</section>` }), vs[0].date]);
 }
