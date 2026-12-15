@@ -10,7 +10,7 @@ import { LIGAS, TEMPORADA_DESDE, CALENDARIO_PREMIER_RESPALDO, CLASIFICACION_RESP
 const RAIZ = new URL("../", import.meta.url);
 const SALIDA = new URL("data/datos.json", RAIZ);
 const AVISOS = new URL("AVISOS.md", RAIZ);
-const EQUIPOS = new URL("data/equipos.json", RAIZ);   // plantilla, entrenador, estadio y goleadores de cada equipo
+const EQUIPOS = new URL("data/equipos.json", RAIZ);   // goleadores de cada equipo
 const YT_KEY = process.env.YOUTUBE_API_KEY;
 const FD_TOKEN = process.env.FOOTBALL_DATA_TOKEN;
 const CACHE = new URL("data/cache.json", RAIZ);
@@ -315,26 +315,20 @@ async function main() {
         ...(["IN_PLAY", "PAUSED"].includes(p.estado) ? { vivo: true } : {}) }));
   }
 
-  // 3b2) fichas de los equipos (solo en la pasada completa: 2 llamadas más por liga)
+  // 3b2) goleadores de cada equipo (solo en la pasada completa: 1 llamada más por liga)
   let fichasEq = {};
   try { fichasEq = JSON.parse(await readFile(EQUIPOS, "utf8")); } catch {}
   if (FD_TOKEN && !rapido) for (const l of LIGAS) if (l.futbolData) {
     try {
       const nom = x => NOMBRES?.[l.id]?.[x] || x;
-      const [eqs, gol] = [await futbolData(`competitions/${l.futbolData}/teams`), await futbolData(`competitions/${l.futbolData}/scorers?limit=100`)];
-      const grupo = p => /goal/i.test(p) ? "Porteros" : /back|defen/i.test(p) ? "Defensas" : /midfield/i.test(p) ? "Centrocampistas" : /wing|forward|offen|striker/i.test(p) ? "Delanteros" : "Otros";
-      const edad = f => f ? Math.floor((hoy - new Date(f)) / (365.25 * 864e5)) : null;
+      const gol = await futbolData(`competitions/${l.futbolData}/scorers?limit=100`);
       const liga = {};
-      for (const t of eqs.teams || []) {
-        liga[nom(t.shortName || t.name)] = { entrenador: t.coach?.name || null, estadio: t.venue || null, fundado: t.founded || null,
-          plantilla: (t.squad || []).map(j => ({ n: j.name, g: grupo(j.position || ""), e: edad(j.dateOfBirth) })), goleadores: [] };
-      }
       for (const s of gol.scorers || []) {
-        const e = liga[nom(s.team?.shortName || s.team?.name)];
-        if (e) e.goleadores.push({ n: s.player?.name, g: s.goals || 0, a: s.assists || 0, p: s.penalties || 0, pj: s.playedMatches || null });
+        const e = liga[nom(s.team?.shortName || s.team?.name)] ??= { goleadores: [] };
+        e.goleadores.push({ n: s.player?.name, g: s.goals || 0, a: s.assists || 0, p: s.penalties || 0, pj: s.playedMatches || null });
       }
       fichasEq[l.id] = liga;
-    } catch (e) { console.log(`${l.nombre}: no se pudieron leer las fichas de los equipos (${e.message})`); }
+    } catch (e) { console.log(`${l.nombre}: no se pudieron leer los goleadores (${e.message})`); }
   }
 
   // 3c) escudos, con el mismo nombre que se muestra en la web
