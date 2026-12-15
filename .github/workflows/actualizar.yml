@@ -30,6 +30,8 @@ jobs:
       cambios: ${{ steps.guardar.outputs.cambios }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # siempre lo último (con los datos que haya guardado la pasada anterior)
 
       - uses: actions/setup-node@v5
         with:
@@ -76,7 +78,7 @@ jobs:
           echo "cambios=$web" >> "$GITHUB_OUTPUT"
           git add data/datos.json data/cache.json AVISOS.md
           if [ "$web" = 1 ]; then
-            git diff --cached --quiet || (git commit -q -m "Actualizar resúmenes" && git pull -q --rebase && git push -q)
+            git diff --cached --quiet || (git commit -q -m "Actualizar resúmenes" && git pull -q --rebase -X theirs && git push -q)
           fi
 
       - name: Crear las páginas de cada partido, jornada, liga y equipo (para Google)
