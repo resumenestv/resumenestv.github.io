@@ -253,11 +253,12 @@ function tableHTML(lg){
   const t=CLAS[lg];if(!t||!t.filas?.length)return"";
   if(movil()&&!st.tbl)return `<button class="tblopen" id="tblOpen"><b>Clasificación</b><span>Ver tabla ▾</span></button>`;
   const z=t.zonas,n=t.filas.length;
-  const cls=i=>i<z.champions?"z-ucl":i<(z.europa||0)?"z-uel":i>=n-z.descenso?"z-des":z.promocion&&i===z.promocion-1?"z-pro":"";
+  const z1=z.champions??z.ascenso??0,z2=z.europa??z.playoff??0;   // Primera: Champions/Europa · Segunda: ascenso directo/playoff
+  const cls=i=>i<z1?"z-ucl":i<z2?"z-uel":i>=n-z.descenso?"z-des":z.promocion&&i===z.promocion-1?"z-pro":"";
   return (movil()?`<button class="tblopen" id="tblClose"><b>Clasificación</b><span>Ocultar ▴</span></button>`:`<h2>Clasificación</h2>`)+`<div class="sub">${esc(LG[lg].nombre)} · a ${esc(t.fecha)}</div>
   <table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Pts</th></tr></thead><tbody>
   ${t.filas.map((f,i)=>`<tr class="${cls(i)}"><td>${i+1}</td><td><a class="teq" href="${urlEquipo(f[0])}">${escudo(lg,f[0])}${esc(f[0])}</a></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td><td>${f[4]}</td><td>${f[5]}</td></tr>`).join("")}</tbody></table>
-  <div class="leg"><span style="--c:#1a8cff">Champions</span><span style="--c:#ff9f1a">Europa League</span>${z.promocion?'<span style="--c:#ffd400">Promoción</span>':""}<span style="--c:var(--hot)">Descenso</span></div>`;
+  <div class="leg"><span style="--c:#1a8cff">${z.ascenso?"Ascenso directo":"Champions"}</span><span style="--c:#ff9f1a">${z.ascenso?"Playoff de ascenso":"Europa League"}</span>${z.promocion?'<span style="--c:#ffd400">Promoción</span>':""}<span style="--c:var(--hot)">Descenso</span></div>`;
 }
 let videos=[],errors=[],player=null;
 // Vídeos que han fallado al incrustarse, por liga. Una liga se da por bloqueada tras 3 vídeos distintos fallidos.
@@ -297,7 +298,7 @@ function renderHero(){
     return `<button data-lg="${l.id}" data-r="${u.r}">${flag(l.id)}<b>${esc(l.nombre)}</b><span class="sc3">Jornada ${u.r}</span><em>›</em></button>`}).join("");
   $("#last").innerHTML=`<h2>Última jornada</h2><p class="sub2">Ve directo a la jornada más reciente de cada liga</p>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
 }
-const PAIS={laliga:"es",epl:"en",seriea:"it",bund:"de",l1:"fr"};
+const PAIS={segunda:"es",laliga:"es",epl:"en",seriea:"it",bund:"de",l1:"fr"};
 const BANDERA={
   es:'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
   en:'<rect width="30" height="20" fill="#fff"/><rect x="12.5" width="5" height="20" fill="#ce1124"/><rect y="7.5" width="30" height="5" fill="#ce1124"/>',

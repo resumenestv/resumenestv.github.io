@@ -19,7 +19,7 @@ let unidadesYouTube = 0;
 // Pasada RÁPIDA (cada pocos minutos): solo relee las listas de las jornadas más recientes y las subidas nuevas,
 // y reutiliza lo ya guardado en data/cache.json. Pasada COMPLETA (cada 6 h o con COMPLETA=1): lo relee todo.
 const HORAS_COMPLETA = 6;
-let cache = { canales: {}, listas: {}, items: {}, fichas: {}, completa: "" };
+let cache = { canales: {}, listas: {}, items: {}, fichas: {}, espn: {}, completa: "" };
 let rapido = false;
 
 // ---------------------------------------------------------------- utilidades
@@ -195,7 +195,8 @@ function resultadoPara(v, cal) {
   const t = new Set(norm(v.title).split(/[^a-z0-9]+/));
   let mejor = null, max = 0;
   for (const p of cal) {
-    if (p.jornada !== v.round || !p.terminado || p.goles?.[0] == null) continue;
+    if (!p.terminado || p.goles?.[0] == null) continue;
+    if (p.jornada == null ? !(new Date(p.hora) <= new Date(v.date) && new Date(v.date) - new Date(p.hora) < 8 * 864e5) : p.jornada !== v.round) continue;
     const a = [...palabrasDe(p.eqL)].filter(w => t.has(w)).length, b = [...palabrasDe(p.eqV)].filter(w => t.has(w)).length;
     if (a && b && a + b > max) { max = a + b; mejor = p; }
   }
@@ -227,6 +228,48 @@ async function datosFutbol(l) {
   return { filas, calendario, escudos };
 }
 
+// ESPN (sin clave): para ligas que football-data no da gratis. Mismo formato que datosFutbol.
+// El calendario se pide día a día y se guarda en la caché (los días ya jugados no se vuelven a pedir).
+async function espn(ruta) {
+  await pausa(+process.env.PAUSA_FD ? 0 : 250);
+  const r = await fetch("https://site.api.espn.com/apis/" + ruta);
+  if (!r.ok) throw new Error("ESPN " + r.status);
+  return r.json();
+}
+const ESTADO_ESPN = s => /FULL_TIME|FINAL|FT|END/i.test(s) ? "FINISHED" : /POSTPONED/i.test(s) ? "POSTPONED" : /CANCEL/i.test(s) ? "CANCELLED"
+  : /SUSPEND|ABANDON/i.test(s) ? "SUSPENDED" : /HALF/i.test(s) ? "PAUSED" : /PROGRESS|LIVE|FIRST|SECOND|EXTRA/i.test(s) ? "IN_PLAY" : "TIMED";
+async function datosEspn(l, hoy) {
+  const tabla = await espn(`v2/sports/soccer/${l.espn}/standings`);
+  const ent = tabla.children?.[0]?.standings?.entries || [];
+  const st = (e, n) => +(e.stats.find(s => s.name === n)?.value ?? 0);
+  const filas = ent.map(e => ({ e, r: st(e, "rank") })).sort((a, b) => (a.r || 99) - (b.r || 99) || st(b.e, "points") - st(a.e, "points"))
+    .map(({ e }) => [e.team.displayName, st(e, "gamesPlayed"), st(e, "wins"), st(e, "ties"), st(e, "losses"), st(e, "points")]);
+  const escudos = Object.fromEntries(ent.map(e => [e.team.displayName, e.team.logos?.[0]?.href]).filter(x => x[1]));
+  // días: desde el inicio de temporada hasta dentro de 3 semanas
+  const dia = d => d.toISOString().slice(0, 10).replace(/-/g, "");
+  const dias = cache.espn[l.id] ??= {};
+  const desde = new Date(TEMPORADA_DESDE), hasta = new Date(+hoy + 21 * 864e5);
+  for (let d = new Date(desde); d <= hasta; d = new Date(+d + 864e5)) {
+    const k = dia(d), dif = (d - hoy) / 864e5;
+    const refrescar = !dias[k] || (dif > -4 && dif < 2) || (!rapido && dif > -10);   // los recientes y próximos se vuelven a pedir
+    if (!refrescar) continue;
+    try {
+      const sb = await espn(`site/v2/sports/soccer/${l.espn}/scoreboard?dates=${k}`);
+      dias[k] = (sb.events || []).map(ev => { const c = ev.competitions?.[0]?.competitors || [], h = c.find(x => x.homeAway === "home"), a = c.find(x => x.homeAway === "away");
+        return { hora: ev.date, estado: ESTADO_ESPN(ev.status?.type?.name || ""), local: h?.team?.displayName, visitante: a?.team?.displayName,
+          logoL: h?.team?.logo, logoV: a?.team?.logo, goles: [h?.score, a?.score].map(x => x == null || x === "" ? null : +x) }; });
+    } catch (e) { if (!dias[k]) throw e; }
+  }
+  const vistos = new Set(), calendario = [];
+  for (const ps of Object.values(dias)) for (const p of ps) {
+    const k = p.local + "|" + p.visitante; if (!p.local || vistos.has(k + p.hora)) continue; vistos.add(k + p.hora);
+    calendario.push({ jornada: null, local: p.local, visitante: p.visitante, terminado: p.estado === "FINISHED", hora: p.hora, estado: p.estado,
+      eqL: { name: p.local, shortName: p.local }, eqV: { name: p.visitante, shortName: p.visitante }, goles: p.estado === "FINISHED" ? p.goles : [null, null] });
+    if (p.logoL) escudos[p.local] ??= p.logoL; if (p.logoV) escudos[p.visitante] ??= p.logoV;
+  }
+  return { filas, calendario, escudos };
+}
+
 // ------------------------------------------------------------- principal
 async function main() {
   if (!YT_KEY) throw new Error("Falta YOUTUBE_API_KEY");
@@ -246,7 +289,12 @@ async function main() {
       try { futbol[l.id] = await datosFutbol(l); }
       catch (e) { avisos.push(`${l.nombre}: football-data no respondió (${e.message}). Se usan los datos anteriores.`); }
     }
-  } else avisos.push("Falta FOOTBALL_DATA_TOKEN: las clasificaciones no se actualizan y la Premier usa el calendario de respaldo.");
+  }
+  for (const l of LIGAS) if (l.espn) {
+    try { futbol[l.id] = await datosEspn(l, hoy); }
+    catch (e) { avisos.push(`${l.nombre}: ESPN no respondió (${e.message}). Se usan los datos anteriores.`); }
+  }
+  if (!FD_TOKEN) avisos.push("Falta FOOTBALL_DATA_TOKEN: las clasificaciones no se actualizan y la Premier usa el calendario de respaldo.");
 
   const calendarioDe = l => futbol[l.id]?.calendario?.length ? futbol[l.id].calendario
     : l.id === "epl" ? Object.entries(CALENDARIO_PREMIER_RESPALDO).flatMap(([j, ps]) => ps.map(p => { const [local, visitante] = p.split("|"); return { jornada: +j, local, visitante, terminado: true }; })) : null;
@@ -341,6 +389,13 @@ async function main() {
   // 4) cruce: partidos terminados (hace más de 24 h) frente a vídeos encontrados
   for (const l of LIGAS) {
     const cal = futbol[l.id]?.calendario; if (!cal) continue;
+    if (l.espn) {   // sin jornadas en el calendario: partido a partido
+      const nom = x => NOMBRES?.[l.id]?.[x] || x;
+      for (const p of cal) if (p.terminado && new Date(p.hora) < new Date(hoy - 26 * 3600e3)
+          && !videos.some(v => v.lg === l.id && v.home === nom(p.local) && v.away === nom(p.visitante)))
+        avisos.push(`${l.nombre}: falta el resumen del ${nom(p.local)}–${nom(p.visitante)} (${p.hora.slice(0, 10)}).`);
+      continue;
+    }
     // faltan: solo partidos terminados hace más de 26 h (da tiempo a que suban el vídeo)
     // sobran: frente a todos los partidos ya terminados, aunque sean de ayer
     const viejos = {}, jugados = {};

@@ -17,7 +17,7 @@ let FE = {}; try { FE = JSON.parse(await readFile(new URL("data/equipos.json", R
 const BASE = SITIO.replace(/\/$/, "");
 const T0 = new Date(TEMPORADA_DESDE).getFullYear(), TEMPORADA = `${T0}/${String(T0 + 1).slice(2)}`;
 const LG = Object.fromEntries(d.ligas.map(l => [l.id, l]));
-const RUTA_LIGA = { laliga: "laliga", epl: "premier-league", seriea: "serie-a", bund: "bundesliga", l1: "ligue-1" };
+const RUTA_LIGA = { laliga: "laliga", segunda: "laliga-hypermotion", epl: "premier-league", seriea: "serie-a", bund: "bundesliga", l1: "ligue-1" };
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slug = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
