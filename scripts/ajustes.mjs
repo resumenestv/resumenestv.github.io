@@ -88,15 +88,17 @@ export const LIGAS = [
     forzar:{ 5:["VCTZvvBjr3U"], 8:["sjpjQmQyEYw"], 12:["8hRx3d6sBC0"] },
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 
-  // LaLiga Hypermotion: football-data (plan gratuito) no la incluye; calendario, resultados, clasificación y escudos salen de ESPN
-  { id:"segunda", soloYouTube:true, pais:"es", nombre:"LaLiga Hypermotion", color:"#00b2a9", handle:"@LALIGAHYPERMOTION", espn:"esp.2",
-    listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA HYPERMOTION(?!\s*2025)/i, listasDesde:"2026-07-01",
-    zonas:{ ascenso:2, playoff:6, descenso:4 } },
-
   { id:"l1", soloYouTube:true, pais:"fr", nombre:"Ligue 1", color:"#c8dc00", handle:"@Ligue1", futbolData:"FL1",
     listas:/\b(\d+)\s*(?:ème|eme|ère|ere|er)\b/i, listasDesde:"2026-07-01",
     soloPartidos:true, maxMinutos:8, unoPorPartido:true,   // 8 min: fuera los resúmenes largos comentados
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
+
+  // LaLiga Hypermotion: football-data (plan gratuito) no la incluye; calendario, resultados, clasificación y escudos salen de ESPN
+  { id:"segunda", soloYouTube:true, pais:"es", nombre:"LaLiga Hypermotion", color:"#00b2a9", handle:"@LALIGAHYPERMOTION", espn:"esp.2",
+    listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA HYPERMOTION(?!\s*2025)/i, listasDesde:"2026-07-01",
+    forzar:{ 5:["NdEXAlVBlKs"], 11:["6Nn8gIwL3IU"], 15:["JFyTSXq-7mA"] },   // subidos al canal pero fuera de la lista de su jornada
+    sinVideo:["Tenerife|FC Andorra"],                                       // J12: la liga no publicó el resumen; no avisar
+    zonas:{ ascenso:2, playoff:6, descenso:4 } },
 ];
 
 // Nombres de equipo tal como se muestran en la web (football-data los da en inglés o abreviados).
@@ -110,7 +112,7 @@ export const NOMBRES = {
   bund:   { "1. FC Köln":"Colonia", "Bayern":"Bayern Múnich", "Dortmund":"Borussia Dortmund", "Bremen":"Werder Bremen", "Frankfurt":"Eintracht Fráncfort",
             "Freiburg":"Friburgo", "HSV":"Hamburgo", "Leverkusen":"Bayer Leverkusen", "M'gladbach":"Mönchengladbach", "Mainz":"Mainz 05",
             "SC Paderborn":"Paderborn", "Augsburg":"Augsburgo" },
-  segunda:{},
+  segunda:{ "CD Sabadell":"Sabadell", "RC Celta Fortuna":"Celta Fortuna", "Real Sociedad II":"Real Sociedad B", "FC Andorra":"Andorra" },
   l1:     { "Angers SCO":"Angers", "Olympique Lyon":"Lyon", "Marseille":"Marsella", "Monaco":"Mónaco", "Nice":"Niza", "RC Lens":"Lens",
             "Stade Rennais":"Rennes", "Strasbourg":"Estrasburgo", "Le Havre":"Le Havre", "Le Mans":"Le Mans" },
 };

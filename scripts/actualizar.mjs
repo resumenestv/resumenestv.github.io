@@ -391,7 +391,7 @@ async function main() {
     const cal = futbol[l.id]?.calendario; if (!cal) continue;
     if (l.espn) {   // sin jornadas en el calendario: partido a partido
       const nom = x => NOMBRES?.[l.id]?.[x] || x;
-      for (const p of cal) if (p.terminado && new Date(p.hora) < new Date(hoy - 26 * 3600e3)
+      for (const p of cal) if (p.terminado && new Date(p.hora) < new Date(hoy - 26 * 3600e3) && !(l.sinVideo || []).includes(p.local + "|" + p.visitante)
           && !videos.some(v => v.lg === l.id && v.home === nom(p.local) && v.away === nom(p.visitante)))
         avisos.push(`${l.nombre}: falta el resumen del ${nom(p.local)}–${nom(p.visitante)} (${p.hora.slice(0, 10)}).`);
       continue;
