@@ -332,13 +332,15 @@ function calDias(ps,conBandera){
     return `<div class="cf${mio?" mio":""}"><time>${p.vivo?'<b class="vivo2">En juego</b>':fHora.format(new Date(p.hora))}</time><span>${conBandera?flag(p.lg):""}${escudo(p.lg,p.local)}${esc(p.local)} – ${esc(p.visitante)}${escudo(p.lg,p.visitante)}${mio?STAR:""}</span></div>`}).join("")}</div>`).join("")}</div>`;
 }
 const proxDe=lg=>(PROX[lg]||[]).map(p=>({...p,lg}));
+// la próxima jornada entera: los partidos hasta 4 días y medio después del primero (de viernes a lunes, o un martes-jueves)
+const bloque=ps=>{if(!ps.length)return ps;const t0=new Date(ps[0].hora).getTime();return ps.filter(p=>new Date(p.hora)-t0<4.5*864e5)};
 function calendarioPortada(){
   const ls=LIGAS.filter(l=>PROX[l.id]?.length);if(!ls.length)return"";
   if(!ls.some(l=>l.id===calLg))calLg=ls[0].id;
   return `<section class="cal2"><div class="hd"><h2>Próximos partidos</h2><span>Hora peninsular española · el resumen aparece aquí cuando la liga lo publica</span></div>
-    <div class="cchips">${ls.map(l=>`<button class="cchip" data-cal="${l.id}" aria-pressed="${l.id===calLg}">${flag(l.id)}${esc(l.nombre)}</button>`).join("")}</div>${calDias(proxDe(calLg).slice(0,10))}</section>`;
+    <div class="cchips">${ls.map(l=>`<button class="cchip" data-cal="${l.id}" aria-pressed="${l.id===calLg}">${flag(l.id)}${esc(l.nombre)}</button>`).join("")}</div>${calDias(bloque(proxDe(calLg)))}</section>`;
 }
-function calendarioLiga(lg){const ps=proxDe(lg);return ps.length?`<section class="cal2"><div class="hd"><h2>Próximos partidos</h2><span>Hora peninsular española</span></div>${calDias(ps.slice(0,10))}</section>`:""}
+function calendarioLiga(lg){const ps=proxDe(lg);return ps.length?`<section class="cal2"><div class="hd"><h2>Próximos partidos</h2><span>Hora peninsular española</span></div>${calDias(bloque(ps))}</section>`:""}
 function calendarioMis(){
   if(!mis.size)return"";const ps=LIGAS.flatMap(l=>proxDe(l.id)).filter(p=>mis.has(p.lg+"|"+p.local)||mis.has(p.lg+"|"+p.visitante)).sort((a,b)=>a.hora.localeCompare(b.hora));
   return ps.length?`<section class="cal2"><div class="hd"><h2>Próximos partidos de tus equipos</h2><span>Hora peninsular española</span></div>${calDias(ps.slice(0,10),true)}</section>`:"";

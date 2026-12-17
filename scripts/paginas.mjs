@@ -175,7 +175,7 @@ for (const l of d.ligas) {
 <div><h1>${flag(l.id)} Resúmenes de ${esc(l.nombre)} ${TEMPORADA}</h1><p class="sub">Elige una jornada para ver los resúmenes oficiales de todos sus partidos.</p></div>
 <section><h2>Jornadas</h2><div class="jornadas">${rs.map(n => `<a href="${urlJornada(l.id, n)}">J${n}</a>`).join("")}</div></section>
 <div class="dos"><section><h2>Clasificación</h2>${tablaHTML(l.id)}</section>
-${prox.length ? `<section><h2>Próximos partidos</h2>${calHTML(prox.slice(0, 12), l.id)}</section>` : ""}</div>` }), d.actualizado]);
+${prox.length ? `<section><h2>Próximos partidos</h2>${calHTML(prox.filter(p => new Date(p.hora) - new Date(prox[0].hora) < 4.5 * 864e5), l.id)}</section>` : ""}</div>` }), d.actualizado]);
 }
 
 // equipos
