@@ -14,6 +14,7 @@ import { MARCA, SITIO, TEMPORADA_DESDE } from "./ajustes.mjs";
 const RAIZ = new URL("../", import.meta.url);
 const d = JSON.parse(await readFile(new URL("data/datos.json", RAIZ), "utf8"));
 let FE = {}; try { FE = JSON.parse(await readFile(new URL("data/equipos.json", RAIZ), "utf8")); } catch {}
+const CONTACTO = "contacto@resumenestv.com";
 const BASE = SITIO.replace(/\/$/, "");
 const T0 = new Date(TEMPORADA_DESDE).getFullYear(), TEMPORADA = `${T0}/${String(T0 + 1).slice(2)}`;
 const LG = Object.fromEntries(d.ligas.map(l => [l.id, l]));
@@ -83,6 +84,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}tr.yo td{background:light-da
 .cal{display:grid;gap:6px}.cal div{display:grid;grid-template-columns:120px 1fr;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}.cal small{color:var(--mute)}.cal span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.esc{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:8px}.cal .esc{margin:0}
 .dos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}@media(max-width:850px){.dos{grid-template-columns:1fr}}
 table.gol th:first-child,table.gol td:first-child{text-align:left}table.gol th:nth-child(2),table.gol td:nth-child(2){text-align:center}
+.legal{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.legal a{color:var(--mute)}.texto{max-width:760px}.texto h2{font-size:26px;margin:26px 0 8px}.texto p,.texto li{margin:0 0 10px}
 footer{max-width:1100px;margin:0 auto;padding:24px max(5vw,16px) 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}`;
 
 function pagina({ ruta, titulo, descripcion, imagen, ld = [], liga, cuerpo }) {
@@ -96,14 +98,15 @@ function pagina({ ruta, titulo, descripcion, imagen, ld = [], liga, cuerpo }) {
 <meta property="og:type" content="${ruta.startsWith("/resumen/") ? "video.other" : "website"}"><meta property="og:site_name" content="${esc(MARCA.nombre)}"><meta property="og:locale" content="es_ES">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(descripcion)}">
 <meta property="og:image" content="${esc(imagen || BASE + "/og.jpg")}"><meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fuentes.css">
 <script data-goatcounter="https://resumenestv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}
 <style>${CSS}</style></head><body>
 <header class="bar"><div class="in"><a class="brand" href="/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#e4ff3c"/><path d="M14 10.5v15l12.5-7.5z" fill="#0b2116"/></svg>${esc(MARCA.nombre)}</a>
 <nav class="ligas" aria-label="Ligas">${d.ligas.map(l => `<a href="${urlLiga(l.id)}"${l.id === liga ? ' aria-current="page"' : ""}>${flag(l.id)}${esc(l.nombre)}</a>`).join("")}</nav></div></header>
 <main>${cuerpo}</main>
-<footer>${esc(MARCA.nombre)} · ${esc(MARCA.lema)}. Los vídeos son los resúmenes oficiales publicados por cada liga y sus canales en YouTube, y pertenecen a sus dueños.</footer>
+<footer>${esc(MARCA.nombre)} · ${esc(MARCA.lema)}. Los vídeos son los resúmenes oficiales publicados por cada liga y sus canales en YouTube, y pertenecen a sus dueños.
+<nav class="legal"><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="mailto:${CONTACTO}">Contacto</a></nav></footer>
 </body></html>`;
 }
 const migas = items => `<nav class="migas" aria-label="Estás en">${items.map(([t, u]) => u ? `<a href="${u}">${esc(t)}</a>` : esc(t)).join(" › ")}</nav>`;
@@ -194,8 +197,39 @@ ${fichaEquipo(e)}
 <section><h2>Clasificación</h2>${tablaHTML(e.lg, e.nombre)}</section>` }), vs[0].date]);
 }
 
+// páginas legales
+const ACTUALIZADO = "18 de diciembre de 2026";
+const legal = (ruta, titulo, cuerpo) => salida.push([ruta, pagina({ ruta, titulo: `${titulo} | ${MARCA.nombre}`, descripcion: `${titulo} de ${MARCA.nombre}.`,
+  cuerpo: `${migas([["Inicio", "/"], [titulo]])}<article class="texto"><h1>${titulo}</h1><p class="sub">Última actualización: ${ACTUALIZADO}</p>${cuerpo}</article>` }), null]);
+const correo = `<a href="mailto:${CONTACTO}">${CONTACTO}</a>`;
+legal("/aviso-legal/", "Aviso legal", `
+<h2>Quiénes somos</h2><p>${MARCA.nombre} (${BASE.replace("https://", "")}) es un proyecto personal sin ánimo de lucro que reúne en un mismo sitio los resúmenes oficiales de fútbol que las ligas publican en YouTube, ordenados por liga y jornada. Contacto: ${correo}.</p>
+<h2>Contenidos de terceros</h2><p>Los vídeos no están alojados en esta web: se muestran con el reproductor oficial de YouTube o se enlazan a YouTube, y pertenecen a las ligas y canales que los publican. Los nombres, escudos y marcas de ligas y clubes pertenecen a sus titulares y se usan solo para identificar a cada equipo. ${MARCA.nombre} no está afiliada ni patrocinada por ninguna liga ni club.</p>
+<p>Los calendarios, resultados, clasificaciones y goleadores proceden de football-data.org y de ESPN, y pueden contener errores o retrasos. Si eres titular de algún contenido y quieres que lo retiremos, escríbenos a ${correo} y lo haremos lo antes posible.</p>
+<h2>Uso de la web</h2><p>El acceso es gratuito y no requiere registro. Hacemos lo posible para que la información sea correcta y esté al día, pero no podemos garantizarlo ni respondemos de los contenidos de las webs a las que enlazamos.</p>
+<h2>Ley aplicable</h2><p>Esta web se rige por la legislación española.</p>`);
+legal("/privacidad/", "Política de privacidad", `
+<h2>Resumen</h2><p>No pedimos ni guardamos datos personales: no hay registro, ni formularios, ni boletín.</p>
+<h2>Estadísticas de visitas</h2><p>Contamos las visitas con GoatCounter, que no usa cookies, no guarda nada en tu navegador y no identifica a las personas: solo nos dice cuántas visitas tiene cada página, desde qué tipo de dispositivo y país, y desde qué web llegan.</p>
+<h2>Lo que se guarda en tu navegador</h2><p>Si eliges equipos en «Mis equipos», esa lista se guarda solo en tu propio navegador (almacenamiento local) para recordarla la próxima vez. También se recuerda qué vídeos no se pueden ver dentro de la web, para abrirlos directamente en YouTube. Esa información nunca sale de tu dispositivo y puedes borrarla cuando quieras desde los ajustes de tu navegador.</p>
+<h2>Servicios de terceros</h2><ul>
+<li><b>YouTube</b>: los vídeos se reproducen con su reproductor en modo de privacidad mejorada (youtube-nocookie.com) o se abren en YouTube. Al reproducirlos se aplica la política de privacidad de Google.</li>
+<li><b>Imágenes</b>: las miniaturas de los vídeos se cargan desde YouTube, y los escudos desde football-data.org y ESPN. Como cualquier imagen en internet, esos servidores reciben la dirección IP de tu dispositivo.</li>
+<li><b>Alojamiento</b>: la web está alojada en GitHub Pages y su dominio está gestionado en Cloudflare, que pueden registrar datos técnicos de las conexiones (como la IP) por seguridad.</li></ul>
+<h2>Si nos escribes</h2><p>Si nos escribes a ${correo}, usaremos tu correo solo para responderte y no lo cederemos a nadie.</p>
+<h2>Tus derechos</h2><p>Puedes ejercer tus derechos de acceso, rectificación o supresión escribiendo a ${correo}, y reclamar ante la Agencia Española de Protección de Datos (aepd.es) si lo consideras necesario.</p>`);
+legal("/cookies/", "Política de cookies", `
+<h2>¿Usa cookies esta web?</h2><p>${MARCA.nombre} no instala cookies propias, ni de análisis, ni de publicidad. Por eso no verás ningún aviso de cookies.</p>
+<h2>Almacenamiento local</h2><table><thead><tr><th>Nombre</th><th>Para qué sirve</th><th>Duración</th></tr></thead><tbody>
+<tr><td>vt-mis</td><td>Recordar los equipos que eliges en «Mis equipos»</td><td>Hasta que lo borres</td></tr>
+<tr><td>vt-fails</td><td>Recordar qué vídeos no se pueden ver dentro de la web, para abrirlos directamente en YouTube</td><td>Hasta que lo borres</td></tr></tbody></table>
+<p>Son datos técnicos, necesarios para funciones que tú eliges, que se quedan en tu navegador y no se envían a ningún sitio.</p>
+<h2>YouTube</h2><p>Los vídeos que se ven dentro de la web usan el modo de privacidad mejorada de YouTube (youtube-nocookie.com). Al pulsar reproducir, YouTube puede guardar datos en tu navegador según su propia política de cookies.</p>
+<h2>Cómo borrar estos datos</h2><p>Desde los ajustes de tu navegador (privacidad o datos de sitios) puedes borrar en cualquier momento lo que esta web haya guardado.</p>
+<p>Si algún día añadimos publicidad o herramientas que usen cookies, te pediremos permiso antes con un aviso.</p>`);
+
 // escribir (las carpetas se borran y se crean de nuevo cada vez)
-for (const c of ["resumen", "liga", "equipo"]) await rm(new URL(c + "/", RAIZ), { recursive: true, force: true });
+for (const c of ["resumen", "liga", "equipo", "aviso-legal", "privacidad", "cookies"]) await rm(new URL(c + "/", RAIZ), { recursive: true, force: true });
 for (const [ruta, html] of salida) { const dir = new URL("." + ruta, RAIZ); await mkdir(dir, { recursive: true }); await writeFile(new URL("index.html", dir), html); }
 await writeFile(new URL("sitemap.xml", RAIZ), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   [["/", d.actualizado], ...salida.map(([r, , f]) => [r, f])].map(([r, f]) => `<url><loc>${BASE}${r}</loc>${f ? `<lastmod>${f.slice(0, 10)}</lastmod>` : ""}</url>`).join("\n") + "\n</urlset>\n");

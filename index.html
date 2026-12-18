@@ -19,8 +19,8 @@
 <meta property="og:image:alt" content="Resúmenes TV: todos los resúmenes oficiales, a un clic">
 <meta name="twitter:card" content="summary_large_image">
 <title>Resúmenes TV · Todos los resúmenes oficiales, a un clic</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fuentes.css">
 <script data-goatcounter="https://resumenestv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>const MARCA={nombre:"Resúmenes TV",lema:"Todos los resúmenes oficiales, a un clic"};</script>
 <style>
@@ -180,6 +180,7 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .pk-ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
 .pk-ft span{color:var(--mute);font-size:14px}
 footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:center}
+.legal{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:12px}.legal a{color:var(--mute)}
 .mapa{max-width:1240px;margin:0 auto 18px;text-align:left}.mapa summary{cursor:pointer;text-align:center;font-weight:600;padding:8px}.mapa nav{display:grid;gap:6px;line-height:1.9;margin-top:8px}.mapa a{color:var(--mute);margin-right:6px}.mapa b{color:var(--ink)}
 </style>
 </head>
@@ -222,7 +223,7 @@ footer{padding:22px max(5vw,16px);font-size:13px;color:var(--mute);text-align:ce
   <div class="dbar"><b id="dt"></b><a id="dyt" target="_blank" rel="noopener">Abrir en YouTube ↗</a><button id="dclose">Cerrar</button></div>
 </dialog>
 
-<footer><!--ENLACES--><!--/ENLACES-->Los vídeos se reproducen con el reproductor oficial de YouTube y pertenecen a sus canales.</footer>
+<footer><!--ENLACES--><!--/ENLACES-->Los vídeos se reproducen con el reproductor oficial de YouTube y pertenecen a sus canales.<nav class="legal"><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="mailto:contacto@resumenestv.com">Contacto</a></nav></footer>
 
 <script>
 {
