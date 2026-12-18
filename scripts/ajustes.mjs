@@ -4,8 +4,8 @@
 //  El programa scripts/actualizar.mjs lee este archivo cada hora.
 // ============================================================================
 
-// Dirección pública de la web (cámbiala aquí el día que tengas dominio propio, p. ej. "https://resumenestv.com")
-export const SITIO = "https://resumenestv.github.io";
+// Dirección pública de la web (dominio propio, en Cloudflare)
+export const SITIO = "https://resumenestv.com";
 export const MARCA = { nombre: "Resúmenes TV", lema: "Todos los resúmenes oficiales, a un clic" };
 export const TEMPORADA_DESDE = "2026-08-01";   // vídeos publicados antes de esta fecha se ignoran
 

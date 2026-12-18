@@ -2,7 +2,7 @@
 
 **Todos los resúmenes oficiales, a un clic.** Web que reúne, ordenados por jornada, los vídeos resumen que publican en YouTube LaLiga, Premier League (vía DAZN Fútbol), Serie A, Bundesliga y Ligue 1.
 
-Web: https://resumenestv.github.io
+Web: https://resumenestv.com
 
 ## Cómo funciona
 
