@@ -128,12 +128,9 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-top:10px}.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .goles{grid-column:1/-1;margin-bottom:10px}
 .cal2{grid-column:1/-1;margin-bottom:10px}.v+.cal2{margin-top:22px}.cal2 .hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}.cal2 h2{margin:0;font-size:30px;line-height:1.05}.cal2 .hd span{color:var(--mute);font-size:14px}
-.cchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding:2px}
-.cchip{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
-.cchip[aria-pressed=true]{background:#0e5a37;border-color:#0e5a37;color:#fff}
 .cdias{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .cdia{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 16px 8px}
-.cdia h3{margin:0 0 4px;font-size:20px;text-transform:capitalize}
+.cdia h3{margin:0 0 4px;font-size:20px;text-transform:capitalize}.cdia h3.cliga{display:flex;align-items:center;gap:8px;text-transform:none}
 .cf{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.cdia h3+.cf{border-top:0}
 .cf time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}.cf span{display:flex;align-items:center;gap:7px}.cf.mio span{font-weight:700}.cf .star{width:15px;height:15px;color:#f0b400}
 .vivo2{color:var(--hot);font-size:13px}
@@ -231,7 +228,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const fD=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"short"});
-let LIGAS=[],LG={},CLAS={},PROX={},ESC={},calLg=null,actualizado=null;
+let LIGAS=[],LG={},CLAS={},PROX={},ESC={},actualizado=null;
 let st={lg:"all",q:"",shown:24,round:null,tbl:false};
 const movil=()=>matchMedia("(max-width:1000px)").matches;
 function golesSemana(){
@@ -335,11 +332,18 @@ function calDias(ps,conBandera){
 const proxDe=lg=>(PROX[lg]||[]).map(p=>({...p,lg}));
 // la próxima jornada entera: los partidos hasta 4 días y medio después del primero (de viernes a lunes, o un martes-jueves)
 const bloque=ps=>{if(!ps.length)return ps;const t0=new Date(ps[0].hora).getTime();return ps.filter(p=>new Date(p.hora)-t0<4.5*864e5)};
-function calendarioPortada(){
-  const ls=LIGAS.filter(l=>PROX[l.id]?.length);if(!ls.length)return"";
-  if(!ls.some(l=>l.id===calLg))calLg=ls[0].id;
-  return `<section class="cal2"><div class="hd"><h2>Próximos partidos</h2><span>Hora peninsular española · el resumen aparece aquí cuando la liga lo publica</span></div>
-    <div class="cchips">${ls.map(l=>`<button class="cchip" data-cal="${l.id}" aria-pressed="${l.id===calLg}">${flag(l.id)}${esc(l.nombre)}</button>`).join("")}</div>${calDias(bloque(proxDe(calLg)))}</section>`;
+function calendarioPortada(){   // portada: los partidos de hoy de todas las ligas (o del próximo día con partidos)
+  const todos=LIGAS.flatMap(l=>proxDe(l.id)).sort((a,b)=>a.hora.localeCompare(b.hora));if(!todos.length)return"";
+  const kDia=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid"}).format(d);
+  const hoy=kDia(new Date()),manana=kDia(new Date(Date.now()+864e5));
+  const dia=todos.some(p=>p.vivo)?hoy:kDia(new Date(todos[0].hora));
+  const ps=todos.filter(p=>kDia(new Date(p.hora))===dia||(dia===hoy&&p.vivo));
+  const titulo=dia===hoy?"Partidos de hoy":dia===manana?"Partidos de mañana":"Próximos partidos";
+  const sub=dia===hoy||dia===manana?fDia.format(new Date(ps[0].hora)):fDia.format(new Date(ps[0].hora))+" · hoy no hay partidos";
+  const porLiga=LIGAS.map(l=>[l,ps.filter(p=>p.lg===l.id)]).filter(([,x])=>x.length);
+  return `<section class="cal2"><div class="hd"><h2>${titulo}</h2><span>${esc(sub)} · hora peninsular española</span></div>
+    <div class="cdias">${porLiga.map(([l,x])=>`<div class="cdia"><h3 class="cliga">${flag(l.id)}${esc(l.nombre)}</h3>${x.map(p=>{const mio=mis.has(p.lg+"|"+p.local)||mis.has(p.lg+"|"+p.visitante);
+      return `<div class="cf${mio?" mio":""}"><time>${p.vivo?'<b class="vivo2">En juego</b>':fHora.format(new Date(p.hora))}</time><span>${escudo(p.lg,p.local)}${esc(p.local)} – ${esc(p.visitante)}${escudo(p.lg,p.visitante)}${mio?STAR:""}</span></div>`}).join("")}</div>`).join("")}</div></section>`;
 }
 function calendarioLiga(lg){const ps=proxDe(lg);return ps.length?`<section class="cal2"><div class="hd"><h2>Próximos partidos</h2><span>Hora peninsular española</span></div>${calDias(bloque(ps))}</section>`:""}
 function calendarioMis(){
@@ -433,7 +437,6 @@ matchMedia("(max-width:1000px)").addEventListener("change",()=>render());
 $("#grid").addEventListener("click",e=>{
   if(e.target.closest("#toTbl")){abrirTabla();return}
   if(e.target.closest("#back")){st.round=null;render();return}
-  const cc=e.target.closest(".cchip");if(cc){calLg=cc.dataset.cal;gc("calendario/"+calLg,"Calendario: "+jn(calLg));render();return}
   const t=e.target.closest(".rt");if(t){gc("jornada/"+st.lg+"/"+t.dataset.round,jn(st.lg,t.dataset.round));st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
   if(e.target.closest("#misPick")){abrirPick();return}
   const g=e.target.closest(".gl");if(g){gc((g.dataset.src||"mas-goles")+"/"+g.dataset.id,g.dataset.src?"Tus equipos (portada)":"Más goles de la semana");play(videos.find(v=>v.id===g.dataset.id));return}
