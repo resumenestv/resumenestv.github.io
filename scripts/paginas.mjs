@@ -97,12 +97,12 @@ function pagina({ ruta, titulo, descripcion, imagen, ld = [], liga, cuerpo }) {
 <link rel="canonical" href="${url}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#061f14">
 <meta property="og:type" content="${ruta.startsWith("/resumen/") ? "video.other" : "website"}"><meta property="og:site_name" content="${esc(MARCA.nombre)}"><meta property="og:locale" content="es_ES">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(descripcion)}">
-<meta property="og:image" content="${esc(imagen || BASE + "/og.jpg")}"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="${esc(imagen || BASE + "/og.jpg?v=2")}"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/fonts/fuentes.css">
 <script data-goatcounter="https://resumenestv.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}
 <style>${CSS}</style></head><body>
-<header class="bar"><div class="in"><a class="brand" href="/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#e4ff3c"/><path d="M14 10.5v15l12.5-7.5z" fill="#0b2116"/></svg>${esc(MARCA.nombre)}</a>
+<header class="bar"><div class="in"><a class="brand" href="/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="3" y="9" width="30" height="22" rx="5" fill="#e4ff3c"/><path d="M12 9 7.5 3.5M24 9l4.5-5.5" stroke="#e4ff3c" stroke-width="2.4" stroke-linecap="round"/><rect x="7" y="13" width="22" height="14" rx="2.2" fill="#0b2116"/><path d="M18 13v14" stroke="#e4ff3c" stroke-width="1.2"/><circle cx="18" cy="20" r="3.4" fill="none" stroke="#e4ff3c" stroke-width="1.2"/></svg>${esc(MARCA.nombre)}</a>
 <nav class="ligas" aria-label="Ligas">${d.ligas.map(l => `<a href="${urlLiga(l.id)}"${l.id === liga ? ' aria-current="page"' : ""}>${flag(l.id)}${esc(l.nombre)}</a>`).join("")}</nav></div></header>
 <main>${cuerpo}</main>
 <footer>${esc(MARCA.nombre)} · ${esc(MARCA.lema)}. Los vídeos son los resúmenes oficiales publicados por cada liga y sus canales en YouTube, y pertenecen a sus dueños.
