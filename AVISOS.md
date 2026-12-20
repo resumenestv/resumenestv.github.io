@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 20/12/2026, 22:01:07
+Última actualización: 20/12/2026, 22:10:45
 
 - Bundesliga J14: 4 de 6 partidos con vídeo.
