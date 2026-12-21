@@ -1,6 +1,5 @@
 # Avisos
 
-Última actualización: 21/12/2026, 2:20:46
+Última actualización: 21/12/2026, 2:30:53
 
-- Bundesliga J14: 4 de 6 partidos con vídeo.
 - LaLiga Hypermotion: falta el resumen del Almería–Real Valladolid (2026-12-19).
