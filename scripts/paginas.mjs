@@ -85,6 +85,10 @@ th{font-size:13px;color:var(--mute);font-weight:600}tr.yo td{background:light-da
 .dos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}@media(max-width:850px){.dos{grid-template-columns:1fr}}
 table.gol th:first-child,table.gol td:first-child{text-align:left}table.gol th:nth-child(2),table.gol td:nth-child(2){text-align:center}
 .legal{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.legal a{color:var(--mute)}.texto{max-width:760px}.texto h2{font-size:26px;margin:26px 0 8px}.texto p,.texto li{margin:0 0 10px}
+.ultimo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:var(--ink)}
+.ultimo:hover{border-color:var(--link)}.ultimo img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#0b2116}.ultimo span{display:grid;gap:8px}
+.ultimo small{color:var(--mute);font-size:14px}.ultimo b{font:800 clamp(28px,4vw,40px)/1.05 "Barlow Condensed",sans-serif}.ultimo em{font-style:normal;font-weight:600;color:var(--link)}
+@media(max-width:640px){.ultimo{grid-template-columns:1fr}}
 footer{max-width:1100px;margin:0 auto;padding:24px max(5vw,16px) 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}`;
 
 function pagina({ ruta, titulo, descripcion, imagen, ld = [], liga, cuerpo }) {
@@ -181,20 +185,23 @@ for (const l of d.ligas) {
 ${prox.length ? `<section><h2>Próximos partidos</h2>${calHTML(prox.filter(p => new Date(p.hora) - new Date(prox[0].hora) < 4.5 * 864e5), l.id)}</section>` : ""}</div>` }), d.actualizado]);
 }
 
-// equipos
+// equipos: pensadas para «resumen del <equipo> hoy» y «cuándo juega el <equipo>»
 for (const e of equipos) {
-  const l = LG[e.lg], vs = d.videos.filter(v => v.lg === e.lg && (v.home === e.nombre || v.away === e.nombre));
+  const l = LG[e.lg], vs = d.videos.filter(v => v.lg === e.lg && (v.home === e.nombre || v.away === e.nombre)).sort((a, b) => b.date.localeCompare(a.date));
   if (!vs.length) continue;
-  const prox = (d.proximos?.[e.lg] || []).filter(p => p.local === e.nombre || p.visitante === e.nombre);
+  const ult = vs[0], prox = (d.proximos?.[e.lg] || []).filter(p => p.local === e.nombre || p.visitante === e.nombre);
+  const p0 = prox[0], cuando = p0 && (p0.vivo ? "en juego ahora" : `el ${fecha(p0.hora).replace(/ de \d{4}$/, "").replace(", ", " ")} a las ${hora(p0.hora)}`);
   const ruta = urlEquipo(e.nombre), items = [["Inicio", "/"], [l.nombre, urlLiga(e.lg)], [e.nombre]];
-  salida.push([ruta, pagina({ ruta, liga: e.lg, titulo: `Resúmenes del ${e.nombre} ${TEMPORADA}: todos sus partidos | ${MARCA.nombre}`,
-    descripcion: `Todos los resúmenes y goles del ${e.nombre} en ${l.nombre} ${TEMPORADA}. Va ${e.pos}º con ${e.fila[5]} puntos.`,
-    imagen: vs[0].thumb, ld: [ldMigas(items)], cuerpo: `${migas(items)}
-<div><h1>${d.escudos?.[e.lg]?.[e.nombre] ? `<img src="${esc(d.escudos[e.lg][e.nombre])}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;vertical-align:-8px;margin-right:12px">` : ""}Resúmenes del ${esc(e.nombre)}</h1><p class="sub">${flag(e.lg)} ${esc(l.nombre)} ${TEMPORADA} · ${e.pos}º con ${e.fila[5]} puntos (${e.fila[2]} G, ${e.fila[3]} E, ${e.fila[4]} P)</p></div>
-${prox.length ? `<section><h2>Próximo partido</h2>${calHTML(prox.slice(0, 2), e.lg)}</section>` : ""}
-<section><h2>Todos sus partidos</h2><div class="lista">${vs.map(v => tarjeta(v)).join("")}</div></section>
+  const escudoG = d.escudos?.[e.lg]?.[e.nombre] ? `<img src="${esc(d.escudos[e.lg][e.nombre])}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;vertical-align:-8px;margin-right:12px">` : "";
+  salida.push([ruta, pagina({ ruta, liga: e.lg, titulo: `Resumen del ${e.nombre} hoy: goles y próximo partido | ${MARCA.nombre}`,
+    descripcion: `Último partido: ${nombrePartido(ult)} (${l.nombre}${ult.round ? ", jornada " + ult.round : ""}, ${fechaCorta(ult.date)}), con el resumen oficial y los goles.${p0 ? ` Próximo: ${p0.local} – ${p0.visitante}, ${cuando}.` : ""} Va ${e.pos}º con ${e.fila[5]} puntos.`,
+    imagen: ult.thumb, ld: [ldMigas(items)], cuerpo: `${migas(items)}
+<div><h1>${escudoG}Resumen del ${esc(e.nombre)}</h1><p class="sub">${flag(e.lg)} ${esc(l.nombre)} ${TEMPORADA} · ${e.pos}º con ${e.fila[5]} puntos (${e.fila[2]} G, ${e.fila[3]} E, ${e.fila[4]} P)</p></div>
+<section><h2>Último partido</h2><a class="ultimo" href="${ult.url}"><img src="${esc(ult.thumb)}" alt=""><span><small>${flag(ult.lg)} ${esc(l.nombre)}${ult.round ? " · Jornada " + ult.round : ""} · ${fecha(ult.date)}</small><b>${esc(nombrePartido(ult))}</b><em>▶ Ver el resumen y los goles</em></span></a></section>
+${prox.length ? `<section><h2>¿Cuándo juega el ${esc(e.nombre)}?</h2><p class="sub" style="margin:0 0 10px">Su próximo partido es ${esc(p0.local)} – ${esc(p0.visitante)}, ${cuando} (hora peninsular española).</p>${calHTML(prox.slice(0, 2), e.lg)}</section>` : ""}
+${vs.length > 1 ? `<section><h2>Todos sus partidos</h2><div class="lista">${vs.slice(1).map(v => tarjeta(v)).join("")}</div></section>` : ""}
 ${fichaEquipo(e)}
-<section><h2>Clasificación</h2>${tablaHTML(e.lg, e.nombre)}</section>` }), vs[0].date]);
+<section><h2>Clasificación</h2>${tablaHTML(e.lg, e.nombre)}</section>` }), ult.date]);
 }
 
 // páginas legales
