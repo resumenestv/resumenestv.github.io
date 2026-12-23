@@ -51,9 +51,10 @@ jobs:
         run: |
           git config user.name "resumenestv-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- worker/wrangler.toml; rm -f worker/salida.txt   # el id de la base de datos no se guarda en el repositorio
           git add data/avisos.json
           if ! git diff --cached --quiet; then
-            git commit -q -m "Dirección del servidor de avisos" && git pull -q --rebase -X theirs && git push -q
+            git commit -q -m "Dirección del servidor de avisos" && git pull -q --rebase --autostash -X theirs && git push -q
             gh workflow run actualizar.yml --ref main   # publica la web con la dirección nueva
           fi
         env:
