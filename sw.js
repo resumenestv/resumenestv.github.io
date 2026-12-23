@@ -8,12 +8,17 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("message", e => {
   const m = e.data || {};
+  if (m.tipo === "prueba") e.waitUntil(poner("prueba", 1));
   if (m.tipo === "equipos") e.waitUntil((async () => {
     await poner("equipos", m.equipos || []);
     if (m.vistos) await poner("vistos", [...new Set([...m.vistos, ...(await leer("vistos", []))])].slice(0, 600));
   })());
 });
 self.addEventListener("push", e => e.waitUntil((async () => {
+  if (await leer("prueba", 0)) {   // el aviso de prueba que se manda al activar
+    await (await caches.open(C)).delete("/__prueba");
+    return self.registration.showNotification("✅ Avisos activados", { icon: "/icono-192.png", badge: "/insignia-96.png", body: "Así te avisaremos cuando salga el resumen de tus equipos ⚽", tag: "rtv-prueba", data: { url: "/" } });
+  }
   const eq = new Set(await leer("equipos", [])), vistos = new Set(await leer("vistos", []));
   let nuevos = [];
   try {

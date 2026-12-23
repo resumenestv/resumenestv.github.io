@@ -56,6 +56,14 @@ export default {
       if (b?.endpoint) await env.DB.batch([env.DB.prepare("DELETE FROM eq WHERE endpoint=?").bind(b.endpoint), env.DB.prepare("DELETE FROM subs WHERE endpoint=?").bind(b.endpoint)]);
       return json({ ok: true }, 200, h);
     }
+    if (req.method === "POST" && u.pathname === "/prueba") {   // aviso de prueba al activar (solo a esa suscripción)
+      const b = await req.json().catch(() => null);
+      const s = b?.endpoint && await env.DB.prepare("SELECT endpoint FROM subs WHERE endpoint=?").bind(b.endpoint).first();
+      if (!s) return json({ error: "no suscrito" }, 404, h);
+      const k = await claves(env), aud = new URL(s.endpoint).origin;
+      const r = await fetch(s.endpoint, { method: "POST", headers: { TTL: "600", Urgency: "high", "Content-Length": "0", Authorization: `vapid t=${await jwt(k, aud, env.CONTACTO)}, k=${k.publica}` } });
+      return json({ ok: r.ok, estado: r.status }, 200, h);
+    }
     if (u.pathname === "/estado") {   // números sin datos personales, para comprobar que funciona
       const n = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM subs) s, (SELECT COUNT(*) FROM eq) e").first();
       return json({ suscripciones: n.s, equipos: n.e, ultimaRevision: await conf(env, "revisado") }, 200, h);

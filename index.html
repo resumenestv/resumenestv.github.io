@@ -343,7 +343,8 @@ async function avisosAlta(){
     const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(publica)});
     const r=await fetch(cfg.url+"/suscribir",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub.toJSON(),equipos:[...mis]})});
     if(!r.ok)throw new Error("servidor "+r.status);
-    (reg.active||navigator.serviceWorker.controller)?.postMessage({tipo:"equipos",equipos:[...mis],vistos:idsMios()});
+    const sw=reg.active||navigator.serviceWorker.controller;sw?.postMessage({tipo:"equipos",equipos:[...mis],vistos:idsMios()});sw?.postMessage({tipo:"prueba"});
+    setTimeout(()=>fetch(cfg.url+"/prueba",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}),800);
     AV.activos=true;try{localStorage.setItem("vt-avisos","1")}catch(e){}gc("avisos/alta","Avisos activados");
   }catch(e){AV.msg="No se han podido activar los avisos ahora mismo. Inténtalo de nuevo en un rato."}
   render();
