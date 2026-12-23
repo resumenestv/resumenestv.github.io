@@ -44,7 +44,7 @@ jobs:
           npx -y wrangler@4 deploy 2>&1 | tee salida.txt
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' salida.txt | head -1)
           [ -n "$url" ] || { echo "::error::No se ha obtenido la dirección workers.dev. Abre «Workers & Pages» una vez en Cloudflare para crear tu subdominio y vuelve a lanzar este flujo."; exit 1; }
-          curl -fsS "$url/estado"
+          curl -fsS --retry 12 --retry-delay 20 --retry-all-errors "$url/estado" || echo "::warning::La dirección aún no responde (el certificado tarda unos minutos); se guarda igualmente."
           echo "{\"url\":\"$url\"}" > ../data/avisos.json
       - name: Guardar la dirección
         if: steps.sec.outputs.ok == '1'
