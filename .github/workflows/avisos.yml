@@ -1,0 +1,60 @@
+# Despliega el servidor de avisos (worker/) en Cloudflare Workers y guarda su dirección en data/avisos.json.
+# Necesita los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID.
+name: Avisos (Cloudflare)
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/avisos.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: { group: avisos, cancel-in-progress: false }
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Comprobar los secretos
+        id: sec
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Aún faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID en los secretos del repositorio: no se despliega nada."; fi
+      - name: Base de datos (D1)
+        if: steps.sec.outputs.ok == '1'
+        working-directory: worker
+        run: |
+          W="npx -y wrangler@4"
+          id=$($W d1 list --json | jq -r '.[] | select(.name=="resumenestv-avisos") | .uuid')
+          if [ -z "$id" ]; then $W d1 create resumenestv-avisos; id=$($W d1 list --json | jq -r '.[] | select(.name=="resumenestv-avisos") | .uuid'); fi
+          echo "Base de datos: $id"
+          sed -i "s/__D1_ID__/$id/" wrangler.toml
+          $W d1 execute resumenestv-avisos --remote --file=schema.sql
+      - name: Desplegar
+        if: steps.sec.outputs.ok == '1'
+        working-directory: worker
+        run: |
+          npx -y wrangler@4 deploy 2>&1 | tee salida.txt
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' salida.txt | head -1)
+          [ -n "$url" ] || { echo "::error::No se ha obtenido la dirección workers.dev. Abre «Workers & Pages» una vez en Cloudflare para crear tu subdominio y vuelve a lanzar este flujo."; exit 1; }
+          curl -fsS "$url/estado"
+          echo "{\"url\":\"$url\"}" > ../data/avisos.json
+      - name: Guardar la dirección
+        if: steps.sec.outputs.ok == '1'
+        run: |
+          git config user.name "resumenestv-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/avisos.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Dirección del servidor de avisos" && git pull -q --rebase -X theirs && git push -q
+            gh workflow run actualizar.yml --ref main   # publica la web con la dirección nueva
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

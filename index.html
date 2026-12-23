@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Todos los resúmenes oficiales de LaLiga, Premier League, Serie A, Bundesliga y Ligue 1, ordenados por jornada y a un clic.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="https://resumenestv.com/">
 <meta name="theme-color" content="#061f14">
 <meta property="og:type" content="website">
@@ -162,6 +164,8 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .misbox.vacio{text-align:center;padding:34px 18px}.misbox.vacio .star{width:44px;height:44px;color:#f0b400;margin-bottom:6px}.misbox.vacio p{margin:0 auto 16px}
 .btnmis{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:0;background:#0e5a37;color:#fff;font-weight:700;cursor:pointer}
 .chips2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.avisos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.avisos p{margin:0;flex:1 1 280px;color:var(--ink)}
+.avisos small{flex-basis:100%;color:#b3261e}.avisos.on p{color:var(--mute)}
 .chip2{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);font-size:14px;font-weight:600}
 .edit{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--mute);background:none;color:var(--ink);font-weight:600;cursor:pointer;font-size:14px}
 #pick{width:min(760px,94vw);max-height:88vh;padding:0;border:0;border-radius:18px;background:var(--card);color:var(--ink);display:none;flex-direction:column}
@@ -317,9 +321,49 @@ function pintarPick(){
   $("#pkN").textContent=mis.size?`${mis.size} ${mis.size===1?"equipo elegido":"equipos elegidos"}`:"Ningún equipo elegido";
 }
 function abrirPick(){$("#pkQ").value="";pintarPick();$("#pick").showModal();gc("mis-equipos/abrir","Abre el selector de equipos")}
+// AVISOS: notificación cuando sale un resumen de tus equipos (Web Push, sin correo ni teléfono)
+const AV={url:null,ok:"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window,activos:(()=>{try{return localStorage.getItem("vt-avisos")==="1"}catch(e){return false}})(),msg:""};
+const esIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+function avisosHTML(){
+  if(esIOS&&!AV.ok||esIOS&&!window.PushManager)return `<div class="avisos"><p>🔔 <b>¿Quieres un aviso cuando salga el resumen de tus equipos?</b> En iPhone, pulsa <b>Compartir</b> → <b>Añadir a pantalla de inicio</b> y abre Resúmenes TV desde ese icono.</p></div>`;
+  if(!AV.ok||!AV.url)return "";   // hasta que el servidor de avisos esté en marcha, no se enseña
+  if(AV.activos&&Notification.permission==="granted")return `<div class="avisos on"><p>🔔 <b>Avisos activados.</b> Te avisaremos en este dispositivo cuando salga un resumen de tus equipos.</p><button class="edit" id="avOff">Desactivar avisos</button>${AV.msg?`<small>${esc(AV.msg)}</small>`:""}</div>`;
+  return `<div class="avisos"><p>🔔 <b>Recibe un aviso cuando salga el resumen de tus equipos.</b> Gratis, sin correo ni registro.</p><button class="btnmis" id="avOn">Avísame</button>${AV.msg?`<small>${esc(AV.msg)}</small>`:""}</div>`;
+}
+const u8=b=>{const s=atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+const avCfg=async()=>({url:AV.url});
+fetch("/data/avisos.json?v="+Math.floor(Date.now()/36e5)).then(r=>r.ok?r.json():null).then(c=>{if(c?.url){AV.url=c.url;if(st.lg==="mis")render()}}).catch(()=>{});
+const idsMios=()=>videos.filter(esMio).map(v=>v.id);
+async function avisosAlta(){
+  AV.msg="";const perm=await Notification.requestPermission();
+  if(perm!=="granted"){AV.msg=perm==="denied"?"Has bloqueado las notificaciones de esta web. Actívalas en los ajustes del navegador (icono del candado) y vuelve a pulsar.":"Para recibir avisos, acepta las notificaciones.";render();return}
+  try{
+    const cfg=await avCfg(),reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
+    const {publica}=await (await fetch(cfg.url+"/clave")).json();
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(publica)});
+    const r=await fetch(cfg.url+"/suscribir",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub.toJSON(),equipos:[...mis]})});
+    if(!r.ok)throw new Error("servidor "+r.status);
+    (reg.active||navigator.serviceWorker.controller)?.postMessage({tipo:"equipos",equipos:[...mis],vistos:idsMios()});
+    AV.activos=true;try{localStorage.setItem("vt-avisos","1")}catch(e){}gc("avisos/alta","Avisos activados");
+  }catch(e){AV.msg="No se han podido activar los avisos ahora mismo. Inténtalo de nuevo en un rato."}
+  render();
+}
+async function avisosSync(){   // al cambiar de equipos con los avisos activados
+  if(!AV.ok||!AV.activos)return;
+  try{const reg=await navigator.serviceWorker.getRegistration("/sw.js")||await navigator.serviceWorker.register("/sw.js");const sub=await reg.pushManager.getSubscription();if(!sub)return;
+    const cfg=await avCfg();
+    if(!mis.size){await fetch(cfg.url+"/baja",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})});return}
+    await fetch(cfg.url+"/suscribir",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({subscription:sub.toJSON(),equipos:[...mis]})});
+    (reg.active||navigator.serviceWorker.controller)?.postMessage({tipo:"equipos",equipos:[...mis],vistos:idsMios()})}catch(e){}
+}
+async function avisosBaja(){
+  try{const reg=await navigator.serviceWorker.getRegistration("/sw.js");const sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){const cfg=await avCfg();await fetch(cfg.url+"/baja",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
+  AV.activos=false;AV.msg="";try{localStorage.removeItem("vt-avisos")}catch(e){}gc("avisos/baja","Avisos desactivados");render();
+}
 function misBloque(){   // cabecera de la sección "Mis equipos"
   if(!mis.size)return `<div class="misbox vacio">${STAR}<h2>Tus equipos, siempre a mano</h2><p>Elige los equipos que sigues y aquí verás solo sus resúmenes, del más reciente al más antiguo.</p><button class="btnmis" id="misPick">Elegir mis equipos</button></div>`;
-  return `<div class="misbox"><h2>Mis equipos</h2><div class="chips2">${[...mis].sort().map(k=>{const[lg,t]=k.split("|");return `<span class="chip2">${flag(lg)}${esc(t)}</span>`}).join("")}<button class="edit" id="misPick">Editar equipos</button></div></div>`;
+  return `<div class="misbox"><h2>Mis equipos</h2><div class="chips2">${[...mis].sort().map(k=>{const[lg,t]=k.split("|");return `<span class="chip2">${flag(lg)}${esc(t)}</span>`}).join("")}<button class="edit" id="misPick">Editar equipos</button></div>${avisosHTML()}</div>`;
 }
 // CALENDARIO: próximos partidos (datos de football-data, hora peninsular española)
 const fDia=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"short",timeZone:"Europe/Madrid"});
@@ -430,7 +474,7 @@ $("#pkB").addEventListener("click",e=>{const b=e.target.closest(".tm");if(!b)ret
   guardarMis();b.setAttribute("aria-pressed",mis.has(k));$("#pkN").textContent=mis.size?`${mis.size} ${mis.size===1?"equipo elegido":"equipos elegidos"}`:"Ningún equipo elegido"});
 $("#pkQ").addEventListener("input",pintarPick);
 $("#pkOk").addEventListener("click",()=>$("#pick").close());
-$("#pick").addEventListener("close",()=>render());
+$("#pick").addEventListener("close",()=>{render();avisosSync()});
 const abrirTabla=()=>{st.tbl=true;render();$("#tbl").scrollIntoView({behavior:"smooth",block:"start"})};
 $("#tbl").addEventListener("click",e=>{if(e.target.closest("#tblOpen"))abrirTabla();else if(e.target.closest("#tblClose")){st.tbl=false;render()}});
 matchMedia("(max-width:1000px)").addEventListener("change",()=>render());
@@ -439,6 +483,8 @@ $("#grid").addEventListener("click",e=>{
   if(e.target.closest("#back")){st.round=null;render();return}
   const t=e.target.closest(".rt");if(t){gc("jornada/"+st.lg+"/"+t.dataset.round,jn(st.lg,t.dataset.round));st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
   if(e.target.closest("#misPick")){abrirPick();return}
+  if(e.target.closest("#avOn")){avisosAlta();return}
+  if(e.target.closest("#avOff")){avisosBaja();return}
   const g=e.target.closest(".gl");if(g){gc((g.dataset.src||"mas-goles")+"/"+g.dataset.id,g.dataset.src?"Tus equipos (portada)":"Más goles de la semana");play(videos.find(v=>v.id===g.dataset.id));return}
   const b=e.target.closest(".v");if(b)play(videos.find(v=>v.id===b.dataset.id))});
 $("#dclose").addEventListener("click",close);

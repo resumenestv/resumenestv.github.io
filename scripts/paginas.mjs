@@ -205,7 +205,7 @@ ${fichaEquipo(e)}
 }
 
 // páginas legales
-const ACTUALIZADO = "18 de diciembre de 2026";
+const ACTUALIZADO = "23 de diciembre de 2026";
 const legal = (ruta, titulo, cuerpo) => salida.push([ruta, pagina({ ruta, titulo: `${titulo} | ${MARCA.nombre}`, descripcion: `${titulo} de ${MARCA.nombre}.`,
   cuerpo: `${migas([["Inicio", "/"], [titulo]])}<article class="texto"><h1>${titulo}</h1><p class="sub">Última actualización: ${ACTUALIZADO}</p>${cuerpo}</article>` }), null]);
 const correo = `<a href="mailto:${CONTACTO}">${CONTACTO}</a>`;
@@ -216,9 +216,10 @@ legal("/aviso-legal/", "Aviso legal", `
 <h2>Uso de la web</h2><p>El acceso es gratuito y no requiere registro. Hacemos lo posible para que la información sea correcta y esté al día, pero no podemos garantizarlo ni respondemos de los contenidos de las webs a las que enlazamos.</p>
 <h2>Ley aplicable</h2><p>Esta web se rige por la legislación española.</p>`);
 legal("/privacidad/", "Política de privacidad", `
-<h2>Resumen</h2><p>No pedimos ni guardamos datos personales: no hay registro, ni formularios, ni boletín.</p>
+<h2>Resumen</h2><p>No pedimos ni guardamos datos personales como nombre, correo o teléfono: no hay registro, ni formularios, ni boletín.</p>
 <h2>Estadísticas de visitas</h2><p>Contamos las visitas con GoatCounter, que no usa cookies, no guarda nada en tu navegador y no identifica a las personas: solo nos dice cuántas visitas tiene cada página, desde qué tipo de dispositivo y país, y desde qué web llegan.</p>
 <h2>Lo que se guarda en tu navegador</h2><p>Si eliges equipos en «Mis equipos», esa lista se guarda solo en tu propio navegador (almacenamiento local) para recordarla la próxima vez. También se recuerda qué vídeos no se pueden ver dentro de la web, para abrirlos directamente en YouTube. Esa información nunca sale de tu dispositivo y puedes borrarla cuando quieras desde los ajustes de tu navegador.</p>
+<h2>Avisos de resúmenes</h2><p>Si activas «Avísame» en «Mis equipos», tu navegador crea una dirección técnica de avisos (la da el propio navegador: Google, Mozilla, Apple o Microsoft) que guardamos en nuestro servidor de avisos (Cloudflare) junto con la lista de equipos que sigues, solo para mandarte un aviso cuando salga un resumen de esos equipos. No va asociada a tu nombre, correo ni teléfono. Puedes desactivarlo cuando quieras con «Desactivar avisos» o quitando el permiso de notificaciones en tu navegador; entonces la borramos.</p>
 <h2>Servicios de terceros</h2><ul>
 <li><b>YouTube</b>: los vídeos se reproducen con su reproductor en modo de privacidad mejorada (youtube-nocookie.com) o se abren en YouTube. Al reproducirlos se aplica la política de privacidad de Google.</li>
 <li><b>Imágenes</b>: las miniaturas de los vídeos se cargan desde YouTube, y los escudos desde football-data.org y ESPN. Como cualquier imagen en internet, esos servidores reciben la dirección IP de tu dispositivo.</li>
@@ -234,6 +235,12 @@ legal("/cookies/", "Política de cookies", `
 <h2>YouTube</h2><p>Los vídeos que se ven dentro de la web usan el modo de privacidad mejorada de YouTube (youtube-nocookie.com). Al pulsar reproducir, YouTube puede guardar datos en tu navegador según su propia política de cookies.</p>
 <h2>Cómo borrar estos datos</h2><p>Desde los ajustes de tu navegador (privacidad o datos de sitios) puedes borrar en cualquier momento lo que esta web haya guardado.</p>
 <p>Si algún día añadimos publicidad o herramientas que usen cookies, te pediremos permiso antes con un aviso.</p>`);
+
+// resúmenes de los últimos 4 días, para los avisos (los lee el servidor de avisos y el sw.js de cada navegador)
+const hace4 = Date.now() - 4 * 864e5;
+await writeFile(new URL("data/ultimos.json", RAIZ), JSON.stringify({ generado: new Date().toISOString(), videos: d.videos
+  .filter(v => new Date(v.date) >= hace4).sort((a, b) => b.date.localeCompare(a.date))
+  .map(v => ({ id: v.id, lg: v.lg, liga: LG[v.lg].nombre, home: v.home, away: v.away, score: v.score || null, round: v.round || null, date: v.date, url: v.url, thumb: v.thumb })) }));
 
 // escribir (las carpetas se borran y se crean de nuevo cada vez)
 for (const c of ["resumen", "liga", "equipo", "aviso-legal", "privacidad", "cookies"]) await rm(new URL(c + "/", RAIZ), { recursive: true, force: true });
