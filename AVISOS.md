@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 26/12/2026, 17:20:44
+Última actualización: 26/12/2026, 17:31:00
 
 - LaLiga Hypermotion: falta el resumen del Almería–Real Valladolid (2026-12-19).
