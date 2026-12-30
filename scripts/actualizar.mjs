@@ -170,6 +170,8 @@ async function cargarLiga(l, calendario) {
         if (ya.has(id) || !l.subidasExtra.test(t) || f < TEMPORADA_DESDE) continue;
         const j = jornadaSuelta(t, f, calendario, crudos, l);
         if (j == null) { console.log(`  ${l.nombre}: resumen suelto sin jornada: ${t}`); continue; }
+        const w = palabrasEquipo(t);   // ese partido ya tiene su resumen en la lista (la liga a veces sube una segunda versión): fuera
+        if (crudos.some(o => o.jornada === j && (() => { const k = palabrasEquipo(o.titulo), n = [...w].filter(x => k.has(x)).length; return n >= Math.min(2, w.size, k.size) && n > 0; })())) continue;
         console.log(`  ${l.nombre}: resumen fuera de su lista, añadido a la J${j}: ${t}`);
         crudos.push({ id, titulo: t, jornada: j, fecha: f }); ya.add(id);
       }
