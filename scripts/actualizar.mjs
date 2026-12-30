@@ -400,7 +400,9 @@ async function main() {
     // faltan: solo partidos terminados hace más de 26 h (da tiempo a que suban el vídeo)
     // sobran: frente a todos los partidos ya terminados, aunque sean de ayer
     const viejos = {}, jugados = {};
-    for (const p of cal) if (p.terminado) {
+    const sinVideo = p => (l.sinVideo || []).some(x => { const [a, b] = x.split("|").map(norm), L = norm(p.local), V = norm(p.visitante), ok = (y, n) => y === "*" || n.includes(y);
+      return (ok(a, L) && ok(b, V)) || (a !== "*" && b !== "*" && ok(a, V) && ok(b, L)); });
+    for (const p of cal) if (p.terminado && !sinVideo(p)) {
       jugados[p.jornada] = (jugados[p.jornada] || 0) + 1;
       if (new Date(p.hora) < new Date(hoy - 26 * 3600e3)) viejos[p.jornada] = (viejos[p.jornada] || 0) + 1;
     }

@@ -61,7 +61,8 @@ export const CALENDARIO_PREMIER_RESPALDO = {
 //   unoPorPartido si hay varios vídeos del mismo partido, se queda el más largo
 //   fijos         { jornada: ["id", ...] } esas jornadas usan exactamente esos vídeos
 //   forzar        { jornada: ["id", ...] } añade esos vídeos a su jornada y ganan a cualquier otro del mismo partido
-//   pais          bandera que se muestra (es, en, it, de, fr)
+//   pais          bandera que se muestra (es, en, it, de, fr, pt)
+//   sinVideo      partidos que la liga no publica, para no avisar: "Local|Visitante" ("*" = cualquiera)
 //   soloYouTube   la liga no deja ver sus vídeos fuera de YouTube: se abren allí desde el primer clic
 //   zonas         colores de la clasificación
 // El "id" de un vídeo es lo que va tras "watch?v=" en su enlace de YouTube.
@@ -99,6 +100,8 @@ export const LIGAS = [
     listas:/Liga Portugal Betclic 26\/27:\s*(\d+)\s*ª\s*Jornada/i, listasDesde:"2026-07-01",
     soloTitulos:/^Resumo:/i, jornadaTitulo:/Liga\s*26\/27\s*#\s*(\d+)/i,
     maxMinutos:15, unoPorPartido:true,
+    forzar:{ 10:["8w8MswjTfGs"] },                          // Académico–Rio Ave: subido pero fuera de la lista de la J10
+    sinVideo:["Moreirense|*", "Marítimo|Estoril"],          // VSPORTS no publica los partidos en casa del Moreirense; Marítimo–Estoril (J11) tampoco está
     zonas:{ champions:2, europa:4, promocion:16, descenso:2 } },
 
   // LaLiga Hypermotion: football-data (plan gratuito) no la incluye; calendario, resultados, clasificación y escudos salen de ESPN
@@ -121,7 +124,8 @@ export const NOMBRES = {
             "Freiburg":"Friburgo", "HSV":"Hamburgo", "Leverkusen":"Bayer Leverkusen", "M'gladbach":"Mönchengladbach", "Mainz":"Mainz 05",
             "SC Paderborn":"Paderborn", "Augsburg":"Augsburgo" },
   segunda:{ "CD Sabadell":"Sabadell", "RC Celta Fortuna":"Celta Fortuna", "Real Sociedad II":"Real Sociedad B", "FC Andorra":"Andorra" },
-  portugal:{},
+  portugal:{ "SL Benfica":"Benfica", "Sporting CP":"Sporting", "Porto":"Oporto", "CD Nacional":"Nacional", "Acad. Viseu":"Académico de Viseu",
+            "Amadora":"Estrela da Amadora", "Estoril Praia":"Estoril", "Vitória SC":"Vitória de Guimarães" },
   l1:     { "Angers SCO":"Angers", "Olympique Lyon":"Lyon", "Marseille":"Marsella", "Monaco":"Mónaco", "Nice":"Niza", "RC Lens":"Lens",
             "Stade Rennais":"Rennes", "Strasbourg":"Estrasburgo", "Le Havre":"Le Havre", "Le Mans":"Le Mans" },
 };
