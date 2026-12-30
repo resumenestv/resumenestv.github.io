@@ -70,6 +70,7 @@ main{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(5vw,16px) 4
 .flag{width:21px;height:14px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.15);vertical-align:-2px}
 h1{font-size:clamp(34px,5vw,56px);text-wrap:balance}h1 b{color:var(--hot)}h2{font-size:30px;margin-bottom:12px}
 .sub{color:var(--mute);margin:8px 0 0}
+.cronica{margin:14px 0 4px;line-height:1.6;font-size:1.02rem}
 .player{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .player a.yt{position:absolute;inset:0;display:grid;place-items:center;text-decoration:none}.player img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
 .player a.yt span{position:relative;background:#ff0033;color:#fff;font-weight:700;padding:14px 22px;border-radius:999px}
@@ -129,6 +130,26 @@ function fichaEquipo(e) {
     `<tr><td>${esc(g.n)}</td><td><b>${g.g}</b></td><td>${g.a}</td><td>${g.p}</td><td>${g.pj ?? "–"}</td></tr>`).join("")}</tbody></table></section>` : "";
 }
 
+
+// texto propio de cada partido: resultado con matiz y próximo partido de liga
+const NUM = ["cero", "uno", "dos", "tres", "cuatro", "cinco"];
+const diaHora = iso => { const o = { timeZone: "Europe/Madrid" }, f = new Date(iso);
+  return `${f.toLocaleDateString("es-ES", { ...o, weekday: "long" })} ${f.toLocaleDateString("es-ES", { ...o, day: "numeric", month: "long" })} a las ${hora(iso)}`; };
+function cronica(v, l) {
+  if (!v.home || !v.score) return "";
+  const [a, b] = v.score, dif = Math.abs(a - b), j = v.round ? ` en la jornada ${v.round}` : "";
+  let frase;
+  if (a === b) frase = a === 0 ? `${v.home} y ${v.away} empataron sin goles` : `${v.home} y ${v.away} empataron a ${NUM[a] || a}`;
+  else {
+    const casa = a > b, w = casa ? v.home : v.away, p = casa ? v.away : v.home, r = `${Math.max(a, b)}-${Math.min(a, b)}`, donde = casa ? "en casa" : "a domicilio";
+    frase = dif >= 3 ? `${w} goleó ${r} ${donde} frente a ${p}` : dif === 2 ? `${w} se impuso ${r} ${donde} frente a ${p}` : `${w} ganó por la mínima (${r}) ${donde} frente a ${p}`;
+  }
+  const textos = [`${frase}${j} de ${l.nombre}.`];
+  const sigs = [...new Set([v.home, v.away].map(n => (d.proximos?.[v.lg] || []).find(x => x.local === n || x.visitante === n)).filter(Boolean))];
+  if (sigs.length) textos.push(`${sigs.length > 1 ? "Próximos partidos" : "Próximo partido"} de liga: ${sigs.map(x => `${x.local} – ${x.visitante}, el ${diaHora(x.hora)}`).join("; ")} (hora peninsular española).`);
+  return `<p class="cronica">${textos.map(esc).join(" ")}</p>`;
+}
+
 // ------------------------------------------------------------- generar
 const salida = [];   // [ruta, html, fecha]
 const jornadasDe = lg => [...new Set(d.videos.filter(v => v.lg === lg && v.round).map(v => v.round))].sort((a, b) => b - a);
@@ -154,6 +175,7 @@ for (const v of d.videos) {
 <div><h1>${v.home ? `${esc(v.home)} <b>${marcador(v)}</b> ${esc(v.away)}` : esc(nombre)}</h1>
 <p class="sub">${flag(v.lg)} Resumen oficial · ${esc(l.nombre)}${esc(j)} · ${fecha(v.date)}${v.dur ? " · " + esc(v.dur) : ""}</p></div>
 ${player}
+${cronica(v, l)}
 <div class="acc"><a class="btn" href="${watch}" target="_blank" rel="noopener">Ver en YouTube ↗</a>${v.round ? `<a class="btn" href="${urlJornada(v.lg, v.round)}">Toda la jornada ${v.round}</a>` : ""}${conEquipo.map(n => `<a class="btn" href="${urlEquipo(n)}">Más del ${esc(n)}</a>`).join("")}</div>
 ${misma.length ? `<section><h2>Más resúmenes de la jornada ${v.round}</h2><div class="lista">${misma.map(x => tarjeta(x)).join("")}</div></section>` : ""}
 ${conEquipo.map(n => { const o = delEquipo(n); return o.length ? `<section><h2>Últimos partidos del ${esc(n)}</h2><div class="lista">${o.map(x => tarjeta(x)).join("")}</div></section>` : ""; }).join("")}`;
