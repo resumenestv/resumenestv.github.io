@@ -55,6 +55,8 @@ export const CALENDARIO_PREMIER_RESPALDO = {
 //   porCalendario la jornada sale de cruzar "Local vs Visitante" con el calendario de football-data
 //   excluir       fuera los vídeos (o listas) cuyo título lo cumpla
 //   jornadaTitulo si el título dice otra jornada, manda el título
+//   subidasExtra  además de las listas, mira las últimas subidas del canal y añade los resúmenes con ese título que la liga
+//                 se olvidó de meter en su lista (la jornada sale del título, del calendario o de las fechas)
 //   soloTitulos   solo vídeos cuyo título cumpla el patrón (p. ej. los "Resumo:" de Portugal)
 //   soloPartidos  solo vídeos cuyo título nombra a dos equipos
 //   maxMinutos    fuera vídeos más largos (resúmenes de jornada completa)
@@ -69,6 +71,7 @@ export const CALENDARIO_PREMIER_RESPALDO = {
 export const LIGAS = [
   { id:"laliga", soloYouTube:true, pais:"es", nombre:"LaLiga", color:"#ff4b44", handle:"@LaLiga", futbolData:"PD",
     listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA EA SPORTS 2026\/27/i,
+    subidasExtra:/\|\s*RESUMEN LALIGA EA SPORTS\s*$/i,
     zonas:{ champions:4, europa:6, descenso:3 } },
 
   { id:"epl", soloYouTube:true, pais:"en", nombre:"Premier League", color:"#7b3cff", handle:"@DAZNFutbol", futbolData:"PL",
@@ -98,15 +101,16 @@ export const LIGAS = [
   // Liga Portugal: listas "Liga Portugal Betclic 26/27: 16ª Jornada" de VSPORTS; de cada lista solo los "Resumo: A 3-1 B (Liga 26/27 #16)"
   { id:"portugal", pais:"pt", nombre:"Liga Portugal", color:"#00a651", handle:"@VSPORTSPORTUGAL", futbolData:"PPL",
     listas:/Liga Portugal Betclic 26\/27:\s*(\d+)\s*ª\s*Jornada/i, listasDesde:"2026-07-01",
-    soloTitulos:/^Resumo:/i, jornadaTitulo:/Liga\s*26\/27\s*#\s*(\d+)/i,
+    soloTitulos:/^Resumo:/i, subidasExtra:/^Resumo:.*\(Liga 26\/27\s*#\s*\d+\)/i, jornadaTitulo:/Liga\s*26\/27\s*#\s*(\d+)/i,
     maxMinutos:15, unoPorPartido:true,
     forzar:{ 10:["8w8MswjTfGs"] },                          // Académico–Rio Ave: subido pero fuera de la lista de la J10
-    sinVideo:["Moreirense|*", "Marítimo|Estoril"],          // VSPORTS no publica los partidos en casa del Moreirense; Marítimo–Estoril (J11) tampoco está
+    sinVideo:["Moreirense|*"],                              // VSPORTS no publica los partidos en casa del Moreirense
     zonas:{ champions:2, europa:4, promocion:16, descenso:2 } },
 
   // LaLiga Hypermotion: football-data (plan gratuito) no la incluye; calendario, resultados, clasificación y escudos salen de ESPN
   { id:"segunda", soloYouTube:true, pais:"es", nombre:"LaLiga Hypermotion", color:"#00b2a9", handle:"@LALIGAHYPERMOTION", espn:"esp.2",
     listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA HYPERMOTION(?!\s*2025)/i, listasDesde:"2026-07-01",
+    subidasExtra:/\|\s*RESUMEN LALIGA HYPERMOTION\s*$/i,
     forzar:{ 5:["NdEXAlVBlKs"], 11:["6Nn8gIwL3IU"], 15:["JFyTSXq-7mA"] },   // subidos al canal pero fuera de la lista de su jornada
     sinVideo:["Tenerife|FC Andorra"],                                       // J12: la liga no publicó el resumen; no avisar
     zonas:{ ascenso:2, playoff:6, descenso:4 } },

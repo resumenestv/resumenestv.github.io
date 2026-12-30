@@ -112,6 +112,21 @@ function unoPorPartido(items) {   // primero los fijados a mano, luego los más 
   return fuera.map(({ w, ...o }) => o);
 }
 
+// jornada de un resumen que no está en ninguna lista: la que diga el título; si no, la del partido del calendario
+// (football-data) cuyos dos equipos nombra; si no (ESPN no da jornadas), la de los resúmenes subidos esos mismos días.
+function jornadaSuelta(titulo, f, cal, crudos, l) {
+  const m = l.jornadaTitulo && titulo.match(l.jornadaTitulo);
+  if (m) return +m[1];
+  const t = new Set(norm(titulo).split(/[^a-z0-9]+/)), dia = 864e5;
+  const p = (cal || []).filter(p => p.jornada != null && p.eqL && p.hora && Math.abs(new Date(f) - new Date(p.hora)) < 8 * dia)
+    .find(p => [...palabrasDe(p.eqL)].some(w => t.has(w)) && [...palabrasDe(p.eqV)].some(w => t.has(w)));
+  if (p) return p.jornada;
+  const cerca = crudos.filter(o => o.jornada != null && o.fecha && Math.abs(new Date(o.fecha) - new Date(f)) < 3 * dia);
+  if (!cerca.length) return null;
+  const votos = {}; for (const o of cerca) votos[o.jornada] = (votos[o.jornada] || 0) + 1;
+  return +Object.entries(votos).sort((a, b) => b[1] - a[1])[0][0];
+}
+
 // ------------------------------------------------------------------ una liga
 async function cargarLiga(l, calendario) {
   let canal = rapido && cache.canales[l.handle];
@@ -143,7 +158,21 @@ async function cargarLiga(l, calendario) {
     const recientes = new Set([...new Set(jornadas.map(j => j.jornada))].sort((a, b) => b - a).slice(0, 2));   // las 2 últimas jornadas
     for (const j of jornadas) {
       const items = rapido && cache.items[j.id] && !recientes.has(j.jornada) ? cache.items[j.id] : await itemsLista(j.id, 100, 2);
-      for (const i of items) crudos.push({ id: i.snippet.resourceId.videoId, titulo: i.snippet.title, jornada: j.jornada });
+      for (const i of items) crudos.push({ id: i.snippet.resourceId.videoId, titulo: i.snippet.title, jornada: j.jornada, fecha: fecha(i) });
+    }
+    // red de seguridad: la liga a veces sube un resumen y se olvida de meterlo en la lista de su jornada.
+    // Se miran también las últimas subidas del canal y se coloca cada resumen suelto en su jornada.
+    if (l.subidasExtra) {
+      const ya = new Set(crudos.map(o => o.id));
+      const subidas = await itemsLista(canal.contentDetails.relatedPlaylists.uploads, l.subidas || 150, 1);
+      for (const i of subidas) {
+        const id = i.snippet.resourceId.videoId, t = i.snippet.title, f = fecha(i);
+        if (ya.has(id) || !l.subidasExtra.test(t) || f < TEMPORADA_DESDE) continue;
+        const j = jornadaSuelta(t, f, calendario, crudos, l);
+        if (j == null) { console.log(`  ${l.nombre}: resumen suelto sin jornada: ${t}`); continue; }
+        console.log(`  ${l.nombre}: resumen fuera de su lista, añadido a la J${j}: ${t}`);
+        crudos.push({ id, titulo: t, jornada: j, fecha: f }); ya.add(id);
+      }
     }
   }
 
