@@ -55,6 +55,7 @@ export const CALENDARIO_PREMIER_RESPALDO = {
 //   porCalendario la jornada sale de cruzar "Local vs Visitante" con el calendario de football-data
 //   excluir       fuera los vídeos (o listas) cuyo título lo cumpla
 //   jornadaTitulo si el título dice otra jornada, manda el título
+//   soloTitulos   solo vídeos cuyo título cumpla el patrón (p. ej. los "Resumo:" de Portugal)
 //   soloPartidos  solo vídeos cuyo título nombra a dos equipos
 //   maxMinutos    fuera vídeos más largos (resúmenes de jornada completa)
 //   unoPorPartido si hay varios vídeos del mismo partido, se queda el más largo
@@ -93,6 +94,13 @@ export const LIGAS = [
     soloPartidos:true, maxMinutos:8, unoPorPartido:true,   // 8 min: fuera los resúmenes largos comentados
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 
+  // Liga Portugal: listas "Liga Portugal Betclic 26/27: 16ª Jornada" de VSPORTS; de cada lista solo los "Resumo: A 3-1 B (Liga 26/27 #16)"
+  { id:"portugal", pais:"pt", nombre:"Liga Portugal", color:"#00a651", handle:"@VSPORTSPORTUGAL", futbolData:"PPL",
+    listas:/Liga Portugal Betclic 26\/27:\s*(\d+)\s*ª\s*Jornada/i, listasDesde:"2026-07-01",
+    soloTitulos:/^Resumo:/i, jornadaTitulo:/Liga\s*26\/27\s*#\s*(\d+)/i,
+    maxMinutos:15, unoPorPartido:true,
+    zonas:{ champions:2, europa:4, promocion:16, descenso:2 } },
+
   // LaLiga Hypermotion: football-data (plan gratuito) no la incluye; calendario, resultados, clasificación y escudos salen de ESPN
   { id:"segunda", soloYouTube:true, pais:"es", nombre:"LaLiga Hypermotion", color:"#00b2a9", handle:"@LALIGAHYPERMOTION", espn:"esp.2",
     listas:/RES[UÚ]MENES\s*J\s*(\d+)\s*\|\s*LALIGA HYPERMOTION(?!\s*2025)/i, listasDesde:"2026-07-01",
@@ -113,6 +121,7 @@ export const NOMBRES = {
             "Freiburg":"Friburgo", "HSV":"Hamburgo", "Leverkusen":"Bayer Leverkusen", "M'gladbach":"Mönchengladbach", "Mainz":"Mainz 05",
             "SC Paderborn":"Paderborn", "Augsburg":"Augsburgo" },
   segunda:{ "CD Sabadell":"Sabadell", "RC Celta Fortuna":"Celta Fortuna", "Real Sociedad II":"Real Sociedad B", "FC Andorra":"Andorra" },
+  portugal:{},
   l1:     { "Angers SCO":"Angers", "Olympique Lyon":"Lyon", "Marseille":"Marsella", "Monaco":"Mónaco", "Nice":"Niza", "RC Lens":"Lens",
             "Stade Rennais":"Rennes", "Strasbourg":"Estrasburgo", "Le Havre":"Le Havre", "Le Mans":"Le Mans" },
 };

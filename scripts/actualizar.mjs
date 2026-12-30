@@ -82,7 +82,7 @@ function parEquipos(titulo) {   // [A, B] si el título nombra un partido
   }
   return null;
 }
-const GENERICAS = new Set("borussia eintracht olympique stade paris racing club sporting real city united town manchester fc sc sv vfb vfl tsg rb bayer 1899 1904 1846 berlin highlights highlight goal goals gol tor tore scores scored score matchday bundesliga extended all every from and the vs".split(" "));
+const GENERICAS = new Set("borussia eintracht olympique stade paris racing club sporting real city united town manchester fc sc sv vfb vfl tsg rb bayer 1899 1904 1846 berlin highlights highlight goal goals gol tor tore scores scored score matchday bundesliga extended all every from and the vs resumo liga".split(" "));
 function palabrasEquipo(titulo) {
   const ROTULO = /journ[ée]e|\bweek\b|matchday|\bround\b|ligue 1|serie a|bundesliga|premier league|laliga|highlights|resumen|r[ée]sum[ée]/i;   // partes que son competición o jornada
   const segs = titulo.split("|").map(s => s.trim()).filter(s => !ROTULO.test(s) || /\svs\.?\s/i.test(s));
@@ -149,6 +149,7 @@ async function cargarLiga(l, calendario) {
 
   crudos = crudos.filter(o => o.titulo !== "Private video" && o.titulo !== "Deleted video");
   if (l.excluir) crudos = crudos.filter(o => !l.excluir.test(o.titulo));
+  if (l.soloTitulos) crudos = crudos.filter(o => l.soloTitulos.test(o.titulo));
   if (l.soloPartidos) crudos = crudos.filter(o => parEquipos(o.titulo));
   if (l.jornadaTitulo) crudos = crudos.map(o => { const m = o.titulo.match(l.jornadaTitulo); return m ? { ...o, jornada: +m[1] } : o; });
 
@@ -206,7 +207,7 @@ function resultadoPara(v, cal) {
 // Marcador escrito en el título por la propia liga: "SEVILLA FC 6 - 1 MÁLAGA CF | …" o "Le Mans - Brest (0-2) | …"
 const capital = s => s.toLowerCase().replace(/(^|[\s\-.(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Fc|Cf|Afc|Ac|As|Ss|Ssc|Rc|Rcd|Ud|Cd|Sc|Rb|Vfb|Vfl|Tsg|Fsv|Psg|Ogc|Losc|Bvb)\b/g, x => x.toUpperCase());
 function marcadorTitulo(titulo) {
-  const s = titulo.split("|")[0].trim();
+  const s = titulo.split("|")[0].replace(/^Resumo:\s*/i, "").replace(/\s*\(Liga[^)]*\)\s*$/i, "").trim();   // "Resumo: A 3-1 B (Liga 26/27 #16)"
   let m = s.match(/^(.+?)\s(\d{1,2})\s*-\s*(\d{1,2})\s(.+)$/);
   if (m && /\p{L}{3}/u.test(m[1]) && /\p{L}{3}/u.test(m[4])) return { local: capital(m[1].trim()), visitante: capital(m[4].trim()), goles: [+m[2], +m[3]] };
   m = s.match(/^(.+?)\s+(?:vs\.?|-)\s+(.+?)\s*\((\d{1,2})\s*-\s*(\d{1,2})\)/i);

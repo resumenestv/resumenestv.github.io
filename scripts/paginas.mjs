@@ -18,7 +18,7 @@ const CONTACTO = "contacto@resumenestv.com";
 const BASE = SITIO.replace(/\/$/, "");
 const T0 = new Date(TEMPORADA_DESDE).getFullYear(), TEMPORADA = `${T0}/${String(T0 + 1).slice(2)}`;
 const LG = Object.fromEntries(d.ligas.map(l => [l.id, l]));
-const RUTA_LIGA = { laliga: "laliga", segunda: "laliga-hypermotion", epl: "premier-league", seriea: "serie-a", bund: "bundesliga", l1: "ligue-1" };
+const RUTA_LIGA = { laliga: "laliga", segunda: "laliga-hypermotion", epl: "premier-league", seriea: "serie-a", bund: "bundesliga", l1: "ligue-1", portugal: "liga-portugal" };
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slug = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -31,7 +31,8 @@ const BANDERA = {
   en: '<rect width="30" height="20" fill="#fff"/><rect x="12.5" width="5" height="20" fill="#ce1124"/><rect y="7.5" width="30" height="5" fill="#ce1124"/>',
   it: '<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#009246"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
   de: '<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.34" fill="#dd0000"/><rect width="30" height="6.67" fill="#000"/>',
-  fr: '<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#002654"/><rect x="20" width="10" height="20" fill="#ce1126"/>' };
+  fr: '<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#002654"/><rect x="20" width="10" height="20" fill="#ce1126"/>',
+  pt: '<rect width="30" height="20" fill="#da291c"/><rect width="12" height="20" fill="#046a38"/><circle cx="12" cy="10" r="3.6" fill="#ffe900"/><circle cx="12" cy="10" r="2.2" fill="#da291c"/>' };
 const escudo = (lg, t) => d.escudos?.[lg]?.[t] ? `<img class="esc" src="${esc(d.escudos[lg][t])}" alt="" loading="lazy" width="20" height="20">` : "";
 const flag = lg => BANDERA[LG[lg]?.pais] ? `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${BANDERA[LG[lg].pais]}</svg>` : "";
 

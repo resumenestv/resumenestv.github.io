@@ -300,13 +300,14 @@ function renderHero(){
     return `<button data-lg="${l.id}" data-r="${u.r}">${flag(l.id)}<b>${esc(l.nombre)}</b><span class="sc3">Jornada ${u.r}</span><em>›</em></button>`}).join("");
   $("#last").innerHTML=`<h2>Última jornada</h2><p class="sub2">Ve directo a la jornada más reciente de cada liga</p>`+(lr||`<div class="ld">${videos.length?"":"Cargando resúmenes…"}</div>`);
 }
-const PAIS={segunda:"es",laliga:"es",epl:"en",seriea:"it",bund:"de",l1:"fr"};
+const PAIS={segunda:"es",laliga:"es",epl:"en",seriea:"it",bund:"de",l1:"fr",portugal:"pt"};
 const BANDERA={
   es:'<rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/>',
   en:'<rect width="30" height="20" fill="#fff"/><rect x="12.5" width="5" height="20" fill="#ce1124"/><rect y="7.5" width="30" height="5" fill="#ce1124"/>',
   it:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#009246"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
   de:'<rect width="30" height="20" fill="#ffce00"/><rect width="30" height="13.34" fill="#dd0000"/><rect width="30" height="6.67" fill="#000"/>',
-  fr:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#002654"/><rect x="20" width="10" height="20" fill="#ce1126"/>'};
+  fr:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#002654"/><rect x="20" width="10" height="20" fill="#ce1126"/>',
+  pt:'<rect width="30" height="20" fill="#da291c"/><rect width="12" height="20" fill="#046a38"/><circle cx="12" cy="10" r="3.6" fill="#ffe900"/><circle cx="12" cy="10" r="2.2" fill="#da291c"/>'};
 const flag=lg=>{const c=LG[lg]?.pais||PAIS[lg];return BANDERA[c]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${BANDERA[c]}</svg>`:""};
 // MIS EQUIPOS: se guardan en el navegador de cada persona ("liga|Equipo")
 let mis=new Set();try{mis=new Set(JSON.parse(localStorage.getItem("vt-mis"))||[])}catch(e){}
