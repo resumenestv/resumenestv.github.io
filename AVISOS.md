@@ -1,5 +1,5 @@
 # Avisos
 
-Última actualización: 30/12/2026, 21:31:02
+Última actualización: 30/12/2026, 21:40:47
 
 Todo en orden: cada jornada terminada tiene todos sus vídeos.
