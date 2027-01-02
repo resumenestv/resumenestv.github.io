@@ -165,7 +165,9 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .btnmis{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:0;background:#0e5a37;color:#fff;font-weight:700;cursor:pointer}
 .chips2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .avisos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.avisos p{margin:0;flex:1 1 280px;color:var(--ink)}
-.avisos small{flex-basis:100%;color:#b3261e}.avisos.on p{color:var(--mute)}
+.avisos small{flex-basis:100%;color:#b3261e}
+.sorteo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;padding:14px 16px;border-radius:12px;background:#fff8d6;border:1.5px solid #f0b400}.sorteo p{margin:0;flex:1 1 280px;color:var(--ink);max-width:none}
+.sorteo .cod{display:inline-block;margin:0 2px;padding:2px 10px;border-radius:8px;background:#fff;border:1.5px solid #f0b400;font-size:20px;letter-spacing:1px;font-variant-numeric:tabular-nums}.avisos.on p{color:var(--mute)}
 .chip2{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);font-size:14px;font-weight:600}
 .edit{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--mute);background:none;color:var(--ink);font-weight:600;cursor:pointer;font-size:14px}
 #pick{width:min(760px,94vw);max-height:88vh;padding:0;border:0;border-radius:18px;background:var(--card);color:var(--ink);display:none;flex-direction:column}
@@ -333,7 +335,7 @@ function avisosHTML(){
 }
 const u8=b=>{const s=atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 const avCfg=async()=>({url:AV.url});
-fetch("/data/avisos.json?v="+Math.floor(Date.now()/36e5)).then(r=>r.ok?r.json():null).then(c=>{if(c?.url){AV.url=c.url;if(st.lg==="mis")render()}}).catch(()=>{});
+fetch("/data/avisos.json?v="+Math.floor(Date.now()/36e5)).then(r=>r.ok?r.json():null).then(c=>{if(c?.url){AV.url=c.url;if(st.lg==="mis")render();sorteoSync()}}).catch(()=>{});
 const idsMios=()=>videos.filter(esMio).map(v=>v.id);
 async function avisosAlta(){
   AV.msg="";const perm=await Notification.requestPermission();
@@ -346,7 +348,7 @@ async function avisosAlta(){
     if(!r.ok)throw new Error("servidor "+r.status);
     const sw=reg.active||navigator.serviceWorker.controller;sw?.postMessage({tipo:"equipos",equipos:[...mis],vistos:idsMios()});sw?.postMessage({tipo:"prueba"});
     setTimeout(()=>fetch(cfg.url+"/prueba",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}),800);
-    AV.activos=true;try{localStorage.setItem("vt-avisos","1")}catch(e){}gc("avisos/alta","Avisos activados");
+    AV.activos=true;try{localStorage.setItem("vt-avisos","1")}catch(e){}gc("avisos/alta","Avisos activados");setTimeout(sorteoSync,1500);
   }catch(e){AV.msg="No se han podido activar los avisos ahora mismo. Inténtalo de nuevo en un rato."}
   render();
 }
@@ -361,11 +363,25 @@ async function avisosSync(){   // al cambiar de equipos con los avisos activados
 async function avisosBaja(){
   try{const reg=await navigator.serviceWorker.getRegistration("/sw.js");const sub=reg&&await reg.pushManager.getSubscription();
     if(sub){const cfg=await avCfg();await fetch(cfg.url+"/baja",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
-  AV.activos=false;AV.msg="";try{localStorage.removeItem("vt-avisos")}catch(e){}gc("avisos/baja","Avisos desactivados");render();
+  AV.activos=false;AV.msg="";try{localStorage.removeItem("vt-avisos")}catch(e){}gc("avisos/baja","Avisos desactivados");render();sorteoSync();
+}
+// SORTEO (hasta el 10/1/2027): cada dispositivo con equipos guardados recibe un código; con avisos, doble participación (★)
+const SORTEO_HASTA=Date.parse("2027-01-10T22:59:59Z"),SR={codigo:null,avisos:false,cerrado:false,copiado:false};
+const srId=(()=>{try{let i=localStorage.getItem("vt-sorteo");if(!/^[a-f0-9]{24}$/.test(i||"")){i=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("vt-sorteo",i)}return i}catch(e){return null}})();
+async function sorteoSync(){
+  if(!srId||!AV.url||!mis.size||Date.now()>SORTEO_HASTA)return;
+  let endpoint=null;try{if(AV.ok&&AV.activos){const reg=await navigator.serviceWorker.getRegistration("/sw.js");endpoint=(await reg?.pushManager.getSubscription())?.endpoint||null}}catch(e){}
+  try{const j=await (await fetch(AV.url+"/sorteo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:srId,equipos:[...mis],endpoint})})).json();
+    if(j.cerrado)SR.cerrado=true;else if(j.codigo){SR.codigo=j.codigo;SR.avisos=!!j.avisos}if(st.lg==="mis")render()}catch(e){}
+}
+function sorteoHTML(){
+  if(!SR.codigo||SR.cerrado||Date.now()>SORTEO_HASTA)return "";
+  const c=SR.codigo+(SR.avisos?"★":"");
+  return `<div class="sorteo"><p>🎁 <b>Sorteo de 2 tarjetas regalo de Uber de 20 €.</b> Tu código es <b class="cod">${esc(c)}</b> Coméntalo junto a tu equipo en la publicación del sorteo. ${SR.avisos?"La ★ es tu doble participación por tener los avisos activados.":"Si activas los avisos, te saldrá con ★ y tendrás doble participación."}</p><button class="edit" id="srCopy" data-c="${esc(c)}">${SR.copiado?"¡Copiado!":"Copiar código"}</button></div>`;
 }
 function misBloque(){   // cabecera de la sección "Mis equipos"
   if(!mis.size)return `<div class="misbox vacio">${STAR}<h2>Tus equipos, siempre a mano</h2><p>Elige los equipos que sigues y aquí verás solo sus resúmenes, del más reciente al más antiguo.</p><button class="btnmis" id="misPick">Elegir mis equipos</button></div>`;
-  return `<div class="misbox"><h2>Mis equipos</h2><div class="chips2">${[...mis].sort().map(k=>{const[lg,t]=k.split("|");return `<span class="chip2">${flag(lg)}${esc(t)}</span>`}).join("")}<button class="edit" id="misPick">Editar equipos</button></div>${avisosHTML()}</div>`;
+  return `<div class="misbox"><h2>Mis equipos</h2><div class="chips2">${[...mis].sort().map(k=>{const[lg,t]=k.split("|");return `<span class="chip2">${flag(lg)}${esc(t)}</span>`}).join("")}<button class="edit" id="misPick">Editar equipos</button></div>${avisosHTML()}${sorteoHTML()}</div>`;
 }
 // CALENDARIO: próximos partidos (datos de football-data, hora peninsular española)
 const fDia=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"short",timeZone:"Europe/Madrid"});
@@ -476,7 +492,7 @@ $("#pkB").addEventListener("click",e=>{const b=e.target.closest(".tm");if(!b)ret
   guardarMis();b.setAttribute("aria-pressed",mis.has(k));$("#pkN").textContent=mis.size?`${mis.size} ${mis.size===1?"equipo elegido":"equipos elegidos"}`:"Ningún equipo elegido"});
 $("#pkQ").addEventListener("input",pintarPick);
 $("#pkOk").addEventListener("click",()=>$("#pick").close());
-$("#pick").addEventListener("close",()=>{render();avisosSync()});
+$("#pick").addEventListener("close",()=>{render();avisosSync().then(sorteoSync)});
 const abrirTabla=()=>{st.tbl=true;render();$("#tbl").scrollIntoView({behavior:"smooth",block:"start"})};
 $("#tbl").addEventListener("click",e=>{if(e.target.closest("#tblOpen"))abrirTabla();else if(e.target.closest("#tblClose")){st.tbl=false;render()}});
 matchMedia("(max-width:1000px)").addEventListener("change",()=>render());
@@ -486,6 +502,7 @@ $("#grid").addEventListener("click",e=>{
   const t=e.target.closest(".rt");if(t){gc("jornada/"+st.lg+"/"+t.dataset.round,jn(st.lg,t.dataset.round));st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
   if(e.target.closest("#misPick")){abrirPick();return}
   if(e.target.closest("#avOn")){avisosAlta();return}
+  if(e.target.closest("#srCopy")){const c=e.target.closest("#srCopy").dataset.c;navigator.clipboard?.writeText(c).then(()=>{SR.copiado=true;render();setTimeout(()=>{SR.copiado=false;render()},2000)}).catch(()=>{});gc("sorteo/copiar","Código del sorteo copiado");return}
   if(e.target.closest("#avOff")){avisosBaja();return}
   const g=e.target.closest(".gl");if(g){gc((g.dataset.src||"mas-goles")+"/"+g.dataset.id,g.dataset.src?"Tus equipos (portada)":"Más goles de la semana");play(videos.find(v=>v.id===g.dataset.id));return}
   const b=e.target.closest(".v");if(b)play(videos.find(v=>v.id===b.dataset.id))});

@@ -228,7 +228,7 @@ ${fichaEquipo(e)}
 }
 
 // páginas legales
-const ACTUALIZADO = "23 de diciembre de 2026";
+const ACTUALIZADO = "2 de enero de 2027";
 const legal = (ruta, titulo, cuerpo) => salida.push([ruta, pagina({ ruta, titulo: `${titulo} | ${MARCA.nombre}`, descripcion: `${titulo} de ${MARCA.nombre}.`,
   cuerpo: `${migas([["Inicio", "/"], [titulo]])}<article class="texto"><h1>${titulo}</h1><p class="sub">Última actualización: ${ACTUALIZADO}</p>${cuerpo}</article>` }), null]);
 const correo = `<a href="mailto:${CONTACTO}">${CONTACTO}</a>`;
@@ -243,6 +243,7 @@ legal("/privacidad/", "Política de privacidad", `
 <h2>Estadísticas de visitas</h2><p>Contamos las visitas con GoatCounter, que no usa cookies, no guarda nada en tu navegador y no identifica a las personas: solo nos dice cuántas visitas tiene cada página, desde qué tipo de dispositivo y país, y desde qué web llegan.</p>
 <h2>Lo que se guarda en tu navegador</h2><p>Si eliges equipos en «Mis equipos», esa lista se guarda solo en tu propio navegador (almacenamiento local) para recordarla la próxima vez. También se recuerda qué vídeos no se pueden ver dentro de la web, para abrirlos directamente en YouTube. Esa información nunca sale de tu dispositivo y puedes borrarla cuando quieras desde los ajustes de tu navegador.</p>
 <h2>Avisos de resúmenes</h2><p>Si activas «Avísame» en «Mis equipos», tu navegador crea una dirección técnica de avisos (la da el propio navegador: Google, Mozilla, Apple o Microsoft) que guardamos en nuestro servidor de avisos (Cloudflare) junto con la lista de equipos que sigues, solo para mandarte un aviso cuando salga un resumen de esos equipos. No va asociada a tu nombre, correo ni teléfono. Puedes desactivarlo cuando quieras con «Desactivar avisos» o quitando el permiso de notificaciones en tu navegador; entonces la borramos.</p>
+<h2>Sorteo de enero de 2027</h2><p>Mientras dure el sorteo (hasta el 10 de enero de 2027), al guardar equipos en «Mis equipos» tu navegador recibe un código (por ejemplo RTV-7K3Q) que guardamos en nuestro servidor de avisos junto con un identificador aleatorio de tu dispositivo, los equipos elegidos, si tienes los avisos activados y la fecha. Sirve solo para comprobar que los códigos que se comentan en el sorteo son reales. No va asociado a tu nombre, correo, teléfono ni cuenta de redes sociales. Lo borraremos cuando termine el sorteo.</p>
 <h2>Servicios de terceros</h2><ul>
 <li><b>YouTube</b>: los vídeos se reproducen con su reproductor en modo de privacidad mejorada (youtube-nocookie.com) o se abren en YouTube. Al reproducirlos se aplica la política de privacidad de Google.</li>
 <li><b>Imágenes</b>: las miniaturas de los vídeos se cargan desde YouTube, y los escudos desde football-data.org y ESPN. Como cualquier imagen en internet, esos servidores reciben la dirección IP de tu dispositivo.</li>

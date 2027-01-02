@@ -1,0 +1,48 @@
+# Comprueba los códigos del sorteo que la gente ha comentado.
+# Se lanza a mano (Actions › Sorteo › Run workflow) pegando los comentarios: saca los códigos RTV-XXXX
+# y dice cuáles existen de verdad, si tienen ★ (avisos activados) y cuándo se crearon.
+# No enseña nada que no esté ya en los comentarios públicos.
+name: Sorteo
+on:
+  workflow_dispatch:
+    inputs:
+      comentarios:
+        description: "Pega aquí los comentarios (o solo los códigos)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      COMENTARIOS: ${{ inputs.comentarios }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Comprobar los códigos
+        working-directory: worker
+        run: |
+          W="npx -y wrangler@4"
+          id=$($W d1 list --json | jq -r '.[] | select(.name=="resumenestv-avisos") | .uuid')
+          sed -i "s/__D1_ID__/$id/" wrangler.toml
+          codigos=$(printf '%s' "$COMENTARIOS" | tr 'a-z' 'A-Z' | grep -oE 'RTV-[A-Z0-9]{4}' | awk '!v[$0]++')
+          [ -n "$codigos" ] || { echo "No hay ningún código RTV-XXXX en el texto."; exit 0; }
+          lista=$(printf '%s\n' $codigos | sed "s/.*/'&'/" | paste -sd, -)
+          $W d1 execute resumenestv-avisos --remote --json --command "SELECT codigo, avisos, creado FROM sorteo WHERE codigo IN ($lista)" > r.json
+          echo "## Códigos comentados" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Código | ¿Existe? | Participaciones | Creado |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          for c in $codigos; do
+            fila=$(jq -r --arg c "$c" '.[0].results[] | select(.codigo==$c) | "\(.avisos)|\(.creado)"' r.json)
+            if [ -n "$fila" ]; then
+              av=${fila%%|*}; cr=${fila#*|}
+              echo "| $c | ✅ sí | $([ "$av" = 1 ] && echo '2 (★ avisos)' || echo 1) | ${cr:0:16} |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| $c | ❌ no existe | 0 | |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          cat "$GITHUB_STEP_SUMMARY"

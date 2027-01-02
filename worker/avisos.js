@@ -2,6 +2,7 @@
 //  Resúmenes TV · avisos (Web Push)
 //  · POST /suscribir {subscription, equipos}  → guarda quién quiere aviso y de qué equipos
 //  · POST /baja {endpoint}                     → borra la suscripción
+//  · POST /sorteo {id, equipos, endpoint}    → da (o recupera) el código del sorteo de ese dispositivo
 //  · GET  /clave                               → clave pública VAPID (la usa la web al suscribir)
 //  · cada 10 min (cron): lee https://resumenestv.com/data/ultimos.json y, por cada resumen nuevo,
 //    manda un aviso VACÍO a quienes siguen a alguno de sus equipos. El propio navegador (sw.js)
@@ -9,7 +10,9 @@
 //  No guarda nombres, correos ni teléfonos: solo la dirección técnica del aviso y los equipos.
 // =====================================================================
 const ORIGENES = ["https://resumenestv.com", "https://www.resumenestv.com", "http://localhost:8790"];
-const MAX_ENVIOS = 40;   // el plan gratuito permite 50 peticiones salientes por ejecución
+const MAX_ENVIOS = 40;
+const SORTEO_HASTA = "2027-01-10T22:59:59Z";             // domingo 10 de enero, 23:59 hora peninsular
+const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";       // sin 0/O, 1/I/L para que no se confundan al copiarlo   // el plan gratuito permite 50 peticiones salientes por ejecución
 
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", ...h } });
@@ -51,6 +54,25 @@ export default {
       ]);
       return json({ ok: true, equipos: equipos.length }, 200, h);
     }
+    if (req.method === "POST" && u.pathname === "/sorteo") {
+      if (Date.now() > Date.parse(SORTEO_HASTA)) return json({ cerrado: true }, 200, h);
+      const b = await req.json().catch(() => null);
+      const id = typeof b?.id === "string" && /^[a-f0-9]{24}$/.test(b.id) ? b.id : null;
+      const equipos = [...new Set((b?.equipos || []).filter(x => typeof x === "string" && x.length < 80 && /^[a-z0-9]+\|/.test(x)))].slice(0, 40);
+      if (!id || !equipos.length) return json({ error: "datos no válidos" }, 400, h);
+      // la ★ solo si ese dispositivo tiene de verdad los avisos activados en nuestro servidor
+      const avisos = typeof b.endpoint === "string" && b.endpoint.length < 1000 && await env.DB.prepare("SELECT 1 FROM subs WHERE endpoint=?").bind(b.endpoint).first() ? 1 : 0;
+      const ahora = new Date().toISOString();
+      const ya = await env.DB.prepare("SELECT codigo FROM sorteo WHERE id=?").bind(id).first();
+      if (ya) await env.DB.prepare("UPDATE sorteo SET equipos=?, avisos=?, actualizado=? WHERE id=?").bind(equipos.join(","), avisos, ahora, id).run();
+      else for (let i = 0; i < 6; i++) {
+        const c = "RTV-" + [...crypto.getRandomValues(new Uint8Array(4))].map(x => LETRAS[x % LETRAS.length]).join("");
+        const r = await env.DB.prepare("INSERT OR IGNORE INTO sorteo (id,codigo,equipos,avisos,creado,actualizado) VALUES (?,?,?,?,?,?)").bind(id, c, equipos.join(","), avisos, ahora, ahora).run();
+        if (r.meta.changes) break;
+      }
+      const f = await env.DB.prepare("SELECT codigo, avisos FROM sorteo WHERE id=?").bind(id).first();
+      return f ? json({ codigo: f.codigo, avisos: !!f.avisos }, 200, h) : json({ error: "inténtalo de nuevo" }, 500, h);
+    }
     if (req.method === "POST" && u.pathname === "/baja") {
       const b = await req.json().catch(() => null);
       if (b?.endpoint) await env.DB.batch([env.DB.prepare("DELETE FROM eq WHERE endpoint=?").bind(b.endpoint), env.DB.prepare("DELETE FROM subs WHERE endpoint=?").bind(b.endpoint)]);
@@ -65,8 +87,8 @@ export default {
       return json({ ok: r.ok, estado: r.status }, 200, h);
     }
     if (u.pathname === "/estado") {   // números sin datos personales, para comprobar que funciona
-      const n = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM subs) s, (SELECT COUNT(*) FROM eq) e").first();
-      return json({ suscripciones: n.s, equipos: n.e, ultimaRevision: await conf(env, "revisado") }, 200, h);
+      const n = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM subs) s, (SELECT COUNT(*) FROM eq) e, (SELECT COUNT(*) FROM sorteo) c").first();
+      return json({ suscripciones: n.s, equipos: n.e, codigosSorteo: n.c, ultimaRevision: await conf(env, "revisado") }, 200, h);
     }
     return json({ error: "no encontrado" }, 404, h);
   },
