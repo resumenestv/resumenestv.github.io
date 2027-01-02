@@ -167,7 +167,7 @@ small .flag{width:17px;height:11.3px;vertical-align:-1px}
 .avisos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.avisos p{margin:0;flex:1 1 280px;color:var(--ink)}
 .avisos small{flex-basis:100%;color:#b3261e}
 .sorteo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;padding:14px 16px;border-radius:12px;background:#fff8d6;border:1.5px solid #f0b400}.sorteo p{margin:0;flex:1 1 280px;color:var(--ink);max-width:none}
-.sorteo,.sorteo p,.sorteo b{color:#2a2410}.sorteo a{color:#0b5b36;font-weight:600}.sorteo .edit{color:#2a2410;border-color:#8a7a3a}
+.sorteo,.sorteo p,.sorteo b{color:#2a2410}.sorteo .srmanual{flex-basis:100%;color:#2a2410;user-select:all}.sorteo a{color:#0b5b36;font-weight:600}.sorteo .edit{color:#2a2410;border-color:#8a7a3a}
 .sorteo .cod{color:#14201a;display:inline-block;margin:0 2px;padding:2px 10px;border-radius:8px;background:#fff;border:1.5px solid #f0b400;font-size:20px;letter-spacing:1px;font-variant-numeric:tabular-nums}.avisos.on p{color:var(--mute)}
 .chip2{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);font-size:14px;font-weight:600}
 .edit{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--mute);background:none;color:var(--ink);font-weight:600;cursor:pointer;font-size:14px}
@@ -375,10 +375,14 @@ async function sorteoSync(){
   try{const j=await (await fetch(AV.url+"/sorteo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:srId,equipos:[...mis],endpoint})})).json();
     if(j.cerrado)SR.cerrado=true;else if(j.codigo){SR.codigo=j.codigo;SR.avisos=!!j.avisos}if(st.lg==="mis")render()}catch(e){}
 }
+function sorteoMensaje(){   // el comentario ya escrito: código y equipos; solo falta mencionar a un amigo
+  const n=[...mis].map(k=>k.split("|")[1]).sort(),eq=n.length>1?n.slice(0,-1).join(", ")+" y "+n.at(-1):n[0];
+  return `${SR.codigo}${SR.avisos?"★":""} · Mis equipos: ${eq} ⚽ Todos sus resúmenes en resumenestv.com `;
+}
 function sorteoHTML(){
   if(!SR.codigo||SR.cerrado||Date.now()>SORTEO_HASTA)return "";
   const c=SR.codigo+(SR.avisos?"★":"");
-  return `<div class="sorteo"><p>🎁 <b>Sorteo de 2 tarjetas regalo de Uber de 20 €.</b> Tu código es <b class="cod">${esc(c)}</b> Coméntalo con tus equipos en la publicación del sorteo y menciona a un amigo. ${SR.avisos?"La ★ es tu doble participación por tener los avisos activados.":"Si activas los avisos, te saldrá con ★ y tendrás doble participación."} <a href="/sorteo/">Bases del sorteo</a></p><button class="edit" id="srCopy" data-c="${esc(c)}">${SR.copiado?"¡Copiado!":"Copiar código"}</button></div>`;
+  return `<div class="sorteo"><p>🎁 <b>Sorteo de 2 tarjetas regalo de Uber de 20 €.</b> Tu código es <b class="cod">${esc(c)}</b> Copia el mensaje, pégalo en los comentarios de la publicación del sorteo y añade la @ de un amigo. ${SR.avisos?"La ★ es tu doble participación por tener los avisos activados.":"Si activas los avisos, te saldrá con ★ y tendrás doble participación."} <a href="/sorteo/">Bases del sorteo</a></p><button class="btnmis" id="srCopy">${SR.copiado?"¡Copiado! Ahora pégalo en el comentario":"Copiar mensaje para comentar"}</button>${SR.manual?`<small class="srmanual">Copia este texto a mano: <b>${esc(sorteoMensaje())}</b></small>`:""}</div>`;
 }
 function misBloque(){   // cabecera de la sección "Mis equipos"
   if(!mis.size)return `<div class="misbox vacio">${STAR}<h2>Tus equipos, siempre a mano</h2><p>Elige los equipos que sigues y aquí verás solo sus resúmenes, del más reciente al más antiguo.</p><button class="btnmis" id="misPick">Elegir mis equipos</button></div>`;
@@ -503,7 +507,8 @@ $("#grid").addEventListener("click",e=>{
   const t=e.target.closest(".rt");if(t){gc("jornada/"+st.lg+"/"+t.dataset.round,jn(st.lg,t.dataset.round));st.round=+t.dataset.round;st.shown=50;render();window.scrollTo({top:$("main").offsetTop-$(".navbar").offsetHeight+8,behavior:"smooth"});return}
   if(e.target.closest("#misPick")){abrirPick();return}
   if(e.target.closest("#avOn")){avisosAlta();return}
-  if(e.target.closest("#srCopy")){const c=e.target.closest("#srCopy").dataset.c;navigator.clipboard?.writeText(c).then(()=>{SR.copiado=true;render();setTimeout(()=>{SR.copiado=false;render()},2000)}).catch(()=>{});gc("sorteo/copiar","Código del sorteo copiado");return}
+  if(e.target.closest("#srCopy")){const m=sorteoMensaje(),ok=()=>{SR.copiado=true;SR.manual=false;render();setTimeout(()=>{SR.copiado=false;render()},4000)},no=()=>{SR.manual=true;render()};
+    navigator.clipboard?navigator.clipboard.writeText(m).then(ok,no):no();gc("sorteo/copiar","Mensaje del sorteo copiado");return}
   if(e.target.closest("#avOff")){avisosBaja();return}
   const g=e.target.closest(".gl");if(g){gc((g.dataset.src||"mas-goles")+"/"+g.dataset.id,g.dataset.src?"Tus equipos (portada)":"Más goles de la semana");play(videos.find(v=>v.id===g.dataset.id));return}
   const b=e.target.closest(".v");if(b)play(videos.find(v=>v.id===b.dataset.id))});
