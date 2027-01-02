@@ -32,17 +32,17 @@ jobs:
           codigos=$(printf '%s' "$COMENTARIOS" | tr 'a-z' 'A-Z' | grep -oE 'RTV-[A-Z0-9]{4}' | awk '!v[$0]++')
           [ -n "$codigos" ] || { echo "No hay ningún código RTV-XXXX en el texto."; exit 0; }
           lista=$(printf '%s\n' $codigos | sed "s/.*/'&'/" | paste -sd, -)
-          $W d1 execute resumenestv-avisos --remote --json --command "SELECT codigo, avisos, creado FROM sorteo WHERE codigo IN ($lista)" > r.json
+          $W d1 execute resumenestv-avisos --remote --json --command "SELECT codigo, avisos, equipos, creado FROM sorteo WHERE codigo IN ($lista)" > r.json
           echo "## Códigos comentados" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Código | ¿Existe? | Participaciones | Creado |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Código | ¿Existe? | Participaciones | Equipos guardados | Creado |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
           for c in $codigos; do
-            fila=$(jq -r --arg c "$c" '.[0].results[] | select(.codigo==$c) | "\(.avisos)|\(.creado)"' r.json)
+            fila=$(jq -r --arg c "$c" '.[0].results[] | select(.codigo==$c) | "\(.avisos)|\(.equipos | split(",") | map(split("|")[1]) | join(", "))|\(.creado)"' r.json)
             if [ -n "$fila" ]; then
-              av=${fila%%|*}; cr=${fila#*|}
-              echo "| $c | ✅ sí | $([ "$av" = 1 ] && echo '2 (★ avisos)' || echo 1) | ${cr:0:16} |" >> "$GITHUB_STEP_SUMMARY"
+              IFS='|' read -r av eq cr <<< "$fila"
+              echo "| $c | ✅ sí | $([ "$av" = 1 ] && echo '2 (★ avisos)' || echo 1) | $eq | ${cr:0:16} |" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "| $c | ❌ no existe | 0 | |" >> "$GITHUB_STEP_SUMMARY"
+              echo "| $c | ❌ no existe | 0 | | |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
           cat "$GITHUB_STEP_SUMMARY"
