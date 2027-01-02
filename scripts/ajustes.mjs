@@ -98,14 +98,15 @@ export const LIGAS = [
     soloPartidos:true, maxMinutos:8, unoPorPartido:true,   // 8 min: fuera los resúmenes largos comentados
     zonas:{ champions:4, europa:6, promocion:16, descenso:2 } },
 
-  // Liga Portugal: listas "Liga Portugal Betclic 26/27: 16ª Jornada" de VSPORTS; de cada lista solo los "Resumo: A 3-1 B (Liga 26/27 #16)"
-  { id:"portugal", pais:"pt", nombre:"Liga Portugal", color:"#00a651", handle:"@VSPORTSPORTUGAL", futbolData:"PPL",
-    listas:/Liga Portugal Betclic 26\/27:\s*(\d+)\s*ª\s*Jornada/i, listasDesde:"2026-07-01",
-    soloTitulos:/^Resumo:/i, subidasExtra:/^Resumo:.*\(Liga 26\/27\s*#\s*\d+\)/i, jornadaTitulo:/Liga\s*26\/27\s*#\s*(\d+)/i,
-    maxMinutos:15, unoPorPartido:true,
-    forzar:{ 10:["8w8MswjTfGs"] },                          // Académico–Rio Ave: subido pero fuera de la lista de la J10
-    sinVideo:["Moreirense|*"],                              // VSPORTS no publica los partidos en casa del Moreirense
-    zonas:{ champions:2, europa:4, promocion:16, descenso:2 } },
+  // Liga Portugal: QUITADA el 2/1/2027. VSPORTS no publica los partidos en casa del Moreirense (los emite la TVI)
+  // y casi ningún club visitante sube ese resumen. Para volver a ponerla, basta con quitar los // de estas líneas.
+  // { id:"portugal", pais:"pt", nombre:"Liga Portugal", color:"#00a651", handle:"@VSPORTSPORTUGAL", futbolData:"PPL",
+  //   listas:/Liga Portugal Betclic 26\/27:\s*(\d+)\s*ª\s*Jornada/i, listasDesde:"2026-07-01",
+  //   soloTitulos:/^Resumo:/i, subidasExtra:/^Resumo:.*\(Liga 26\/27\s*#\s*\d+\)/i, jornadaTitulo:/Liga\s*26\/27\s*#\s*(\d+)/i,
+  //   maxMinutos:15, unoPorPartido:true,
+  //   forzar:{ 10:["8w8MswjTfGs"] },                          // Académico–Rio Ave: subido pero fuera de la lista de la J10
+  //   sinVideo:["Moreirense|*"],                              // VSPORTS no publica los partidos en casa del Moreirense
+  //   zonas:{ champions:2, europa:4, promocion:16, descenso:2 } },
 
   // LaLiga Hypermotion: football-data (plan gratuito) no la incluye; calendario, resultados, clasificación y escudos salen de ESPN
   { id:"segunda", soloYouTube:true, pais:"es", nombre:"LaLiga Hypermotion", color:"#00b2a9", handle:"@LALIGAHYPERMOTION", espn:"esp.2",
