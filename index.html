@@ -377,7 +377,7 @@ async function sorteoSync(){
 function sorteoHTML(){
   if(!SR.codigo||SR.cerrado||Date.now()>SORTEO_HASTA)return "";
   const c=SR.codigo+(SR.avisos?"★":"");
-  return `<div class="sorteo"><p>🎁 <b>Sorteo de 2 tarjetas regalo de Uber de 20 €.</b> Tu código es <b class="cod">${esc(c)}</b> Coméntalo junto a tu equipo en la publicación del sorteo. ${SR.avisos?"La ★ es tu doble participación por tener los avisos activados.":"Si activas los avisos, te saldrá con ★ y tendrás doble participación."}</p><button class="edit" id="srCopy" data-c="${esc(c)}">${SR.copiado?"¡Copiado!":"Copiar código"}</button></div>`;
+  return `<div class="sorteo"><p>🎁 <b>Sorteo de 2 tarjetas regalo de Uber de 20 €.</b> Tu código es <b class="cod">${esc(c)}</b> Coméntalo con tus equipos en la publicación del sorteo y menciona a un amigo. ${SR.avisos?"La ★ es tu doble participación por tener los avisos activados.":"Si activas los avisos, te saldrá con ★ y tendrás doble participación."} <a href="/sorteo/">Bases del sorteo</a></p><button class="edit" id="srCopy" data-c="${esc(c)}">${SR.copiado?"¡Copiado!":"Copiar código"}</button></div>`;
 }
 function misBloque(){   // cabecera de la sección "Mis equipos"
   if(!mis.size)return `<div class="misbox vacio">${STAR}<h2>Tus equipos, siempre a mano</h2><p>Elige los equipos que sigues y aquí verás solo sus resúmenes, del más reciente al más antiguo.</p><button class="btnmis" id="misPick">Elegir mis equipos</button></div>`;

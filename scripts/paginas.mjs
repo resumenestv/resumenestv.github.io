@@ -250,6 +250,21 @@ legal("/privacidad/", "Política de privacidad", `
 <li><b>Alojamiento</b>: la web está alojada en GitHub Pages y su dominio está gestionado en Cloudflare, que pueden registrar datos técnicos de las conexiones (como la IP) por seguridad.</li></ul>
 <h2>Si nos escribes</h2><p>Si nos escribes a ${correo}, usaremos tu correo solo para responderte y no lo cederemos a nadie.</p>
 <h2>Tus derechos</h2><p>Puedes ejercer tus derechos de acceso, rectificación o supresión escribiendo a ${correo}, y reclamar ante la Agencia Española de Protección de Datos (aepd.es) si lo consideras necesario.</p>`);
+legal("/sorteo/", "Bases del sorteo de enero de 2027", `
+<h2>1. Organizador</h2><p>Organiza ${MARCA.nombre} (${BASE.replace("https://", "")}), un proyecto personal sin ánimo de lucro. Contacto: ${correo}. Los premios los paga el organizador de su bolsillo.</p>
+<h2>2. Premios</h2><p>Se sortean <b>dos tarjetas regalo de Uber de 20 € cada una</b>: una entre quienes participen en Instagram y otra entre quienes participen en TikTok. El premio no se puede cambiar por dinero. Uber no patrocina, avala ni organiza este sorteo, ni tiene relación con él.</p>
+<h2>3. Fechas</h2><p>Se puede participar desde que se publica el sorteo hasta el <b>domingo 10 de enero de 2027 a las 23:59</b> (hora peninsular española). Los ganadores se eligen y se anuncian el <b>lunes 11 de enero de 2027</b> en las publicaciones del sorteo.</p>
+<h2>4. Quién puede participar</h2><p>Personas mayores de 18 años que vivan en España. Es gratis y no hace falta comprar nada. Una participación por persona y por red social: si alguien comenta varias veces o con varias cuentas, cuenta solo su primer comentario válido.</p>
+<h2>5. Cómo participar</h2><ol>
+<li>Entra en ${BASE.replace("https://", "")}, pulsa <b>★ Mis equipos</b> y guarda al menos un equipo. Te aparecerá tu código del sorteo (por ejemplo, RTV-7K3Q).</li>
+<li>Comenta en la publicación del sorteo <b>tu código y tu equipo o equipos favoritos</b>, y <b>menciona a un amigo</b> al que le vendría bien la web.</li>
+<li>En TikTok, además, sigue a la cuenta y dale «me gusta» a la publicación del sorteo.</li>
+</ol><p><b>Doble participación:</b> si además activas los avisos («Avísame» en Mis equipos), tu código aparece con una ★ (por ejemplo, RTV-7K3Q★) y cuenta dos veces. Para que cuente, los avisos tienen que seguir activados al cerrar el sorteo.</p>
+<h2>6. Cómo se elige al ganador</h2><p>Se comprueba que cada código comentado existe de verdad en nuestro servidor; los códigos inventados, repetidos o copiados de otro comentario no cuentan (si un código aparece varias veces, vale solo el primer comentario que lo publicó). Entre los comentarios válidos de cada red se elige un ganador al azar con una herramienta de sorteos, y también dos suplentes.</p>
+<h2>7. Entrega del premio</h2><p>Escribiremos al ganador por mensaje privado desde la cuenta del sorteo. Si en 7 días no responde o no cumple estas bases, el premio pasa al primer suplente. La tarjeta se entrega por mensaje o por correo electrónico. ${MARCA.nombre} nunca te pedirá contraseñas, datos bancarios ni pagos para darte el premio.</p>
+<h2>8. Datos personales</h2><p>Para el sorteo solo usamos lo que tú publicas en el comentario (tu usuario, tu código y tus equipos) y, si ganas, el medio de contacto que nos des para enviarte la tarjeta, que borraremos una vez entregada. El código del sorteo se explica en la <a href="/privacidad/">política de privacidad</a>.</p>
+<h2>9. Instagram y TikTok</h2><p>Este sorteo no está patrocinado, avalado ni administrado por Instagram (Meta) ni por TikTok, ni está asociado a ellos. Al participar, cada participante exonera a Instagram y a TikTok de cualquier responsabilidad relacionada con el sorteo.</p>
+<h2>10. Aceptación</h2><p>Participar supone aceptar estas bases. Si hay dudas o problemas, escríbenos a ${correo}. El organizador puede dejar fuera participaciones fraudulentas o que no cumplan estas bases.</p>`);
 legal("/cookies/", "Política de cookies", `
 <h2>¿Usa cookies esta web?</h2><p>${MARCA.nombre} no instala cookies propias, ni de análisis, ni de publicidad. Por eso no verás ningún aviso de cookies.</p>
 <h2>Almacenamiento local</h2><table><thead><tr><th>Nombre</th><th>Para qué sirve</th><th>Duración</th></tr></thead><tbody>
@@ -267,7 +282,7 @@ await writeFile(new URL("data/ultimos.json", RAIZ), JSON.stringify({ generado: n
   .map(v => ({ id: v.id, lg: v.lg, liga: LG[v.lg].nombre, home: v.home, away: v.away, score: v.score || null, round: v.round || null, date: v.date, url: v.url, thumb: v.thumb })) }));
 
 // escribir (las carpetas se borran y se crean de nuevo cada vez)
-for (const c of ["resumen", "liga", "equipo", "aviso-legal", "privacidad", "cookies"]) await rm(new URL(c + "/", RAIZ), { recursive: true, force: true });
+for (const c of ["resumen", "liga", "equipo", "aviso-legal", "privacidad", "cookies", "sorteo"]) await rm(new URL(c + "/", RAIZ), { recursive: true, force: true });
 for (const [ruta, html] of salida) { const dir = new URL("." + ruta, RAIZ); await mkdir(dir, { recursive: true }); await writeFile(new URL("index.html", dir), html); }
 await writeFile(new URL("sitemap.xml", RAIZ), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   [["/", d.actualizado], ...salida.map(([r, , f]) => [r, f])].map(([r, f]) => `<url><loc>${BASE}${r}</loc>${f ? `<lastmod>${f.slice(0, 10)}</lastmod>` : ""}</url>`).join("\n") + "\n</urlset>\n");
